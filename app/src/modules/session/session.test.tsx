@@ -69,7 +69,7 @@ describe('SessionProvider', () => {
     expect(result.current.kit).toBe('909');
     // 320 stepBpm * 4 / 16 = 80
     expect(result.current.bpm).toBe(80);
-    expect(engine.__calls.loadPattern).toHaveBeenCalledWith(p2);
+    expect(engine.__calls.loadPattern).toHaveBeenCalledWith(p2, { preserveChannels: true });
     expect(engine.__calls.setKit).toHaveBeenCalledWith('909');
     expect(engine.__calls.setNaturalBpm).toHaveBeenCalledWith(80, 4);
   });
@@ -87,9 +87,10 @@ describe('SessionProvider', () => {
 
     expect(result.current.bpm).toBe(150);    // sticky
     expect(result.current.kit).toBe('808');  // sticky
-    // Engine got the edited pattern through setPattern
+    // Engine got the edited pattern through setPattern while preserving custom channels
     const lastLoad = engine.__calls.loadPattern.mock.calls.at(-1);
     expect(lastLoad?.[0].tracks.SN).toEqual([0, 0, 0, 0]);
+    expect(lastLoad?.[1]).toEqual({ preserveChannels: true });
   });
 
   it('setKit changes timbre but preserves pattern + bpm', () => {

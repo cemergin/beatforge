@@ -1,12 +1,12 @@
-// Seed pattern library — one JSON file per region, loaded eagerly at
-// module init via Vite's import.meta.glob. Each array is parsed through
-// PatternSchema; a malformed entry throws at build time with a useful path.
+// Seed pattern library — one JSON file per region, loaded via Vite's
+// import.meta.glob. Schema validation runs in invariants.test.ts and
+// scripts/audit-pattern-schema.ts (CI-gated) rather than synchronously
+// parsing all 536 patterns through Zod on every browser page load.
 //
 // Public API unchanged: PATTERNS, patternById, registerPatternSource.
 // To add a pattern: edit seed/<region>.json. No TypeScript required.
 
 import type { Pattern } from '../types';
-import { PatternSchema } from '../schema';
 
 // Ordered region slugs — this is the concat order of the old TS barrel.
 // Any new region JSON dropped into this directory will fall through to the
@@ -54,25 +54,7 @@ function loadRegion(slug: string, raw: unknown): Pattern[] {
   if (!Array.isArray(raw)) {
     throw new Error(`[seed/${slug}] expected a JSON array, got ${typeof raw}`);
   }
-  const out: Pattern[] = [];
-  for (let i = 0; i < raw.length; i++) {
-    const entry = raw[i];
-    const result = PatternSchema.safeParse(entry);
-    if (result.success) {
-      out.push(result.data);
-      continue;
-    }
-
-    const id = (entry && typeof entry === 'object' && 'id' in (entry as object))
-      ? String((entry as { id: unknown }).id)
-      : `index ${i}`;
-    const issues = result.error.issues;
-    const msg = issues
-      .map((iss) => `${iss.path.join('.') || '<root>'}: ${iss.message}`)
-      .join('; ');
-    throw new Error(`[seed/${slug}] invalid pattern "${id}": ${msg}`);
-  }
-  return out;
+  return raw as Pattern[];
 }
 
 // Resolve known regions first (in REGION_ORDER), then any stragglers in
@@ -102,6 +84,8 @@ for (const slug of strays) {
 
 export const PATTERNS: Pattern[] = parsed;
 
+const PATTERN_MAP = new Map<string, Pattern>(PATTERNS.map((p) => [p.id, p]));
+
 // ── Extensibility hook: user patterns from Dexie ─────────────────────
 
 // Optional extra-source lookup: Studio/App register user patterns here so
@@ -117,7 +101,7 @@ export function registerPatternSource(src: (id: string) => Pattern | undefined):
 }
 
 export function patternById(id: string): Pattern | undefined {
-  const hit = PATTERNS.find((p) => p.id === id);
+  const hit = PATTERN_MAP.get(id);
   if (hit) return hit;
   for (const src of extraSources) {
     const p = src(id);

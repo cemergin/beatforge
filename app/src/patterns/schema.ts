@@ -18,8 +18,10 @@ export const VelocitySchema = z.union([
 ]);
 
 export const KitIdSchema = z.enum([
-  '808', '909', '707', '727',
-  'frameDrum', 'tabla', 'gamelan',
+  '808', '909', '707', '727', '606', 'cr78',
+  'volca', 'brute', 'liven', 'elektron', 'plaits',
+  'frameDrum', 'tabla', 'gamelan', 'congas', 'latin',
+  'acoustic', 'realTabla', 'realEast',
 ]);
 
 export const RegionIdSchema = z.enum([

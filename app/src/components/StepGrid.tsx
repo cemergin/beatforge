@@ -28,6 +28,8 @@ export interface StepGridRow {
   /** Per-row playhead (-1 if not playing). For non-poly rows this
    *  matches `headCursor`; for poly rows it's that row's own cursor. */
   cursor: number;
+  /** True when this row is silenced by mute or another row's solo. */
+  muted?: boolean;
 }
 
 interface Props {
@@ -85,7 +87,7 @@ export function StepGrid({
         return (
           <div
             key={ri}
-            className={`bf-linear-row ${isPoly ? 'poly' : ''}`}
+            className={`bf-linear-row ${isPoly ? 'poly' : ''} ${row.muted ? 'muted' : ''}`}
             style={{ '--steps': ringSteps } as React.CSSProperties}
           >
             <div className="bf-linear-label" title={row.label}>

@@ -33,6 +33,7 @@ import {
   type Pattern,
 } from '../../patterns/types';
 import { buildKitMachine, KIT_REVERB_SEND } from './kit-presets';
+import { preloadSamples, type SampleId } from './sample-bank';
 import { parseTimeSigDenom } from '../tempo';
 import { makeSequencer, type Sequencer } from '../../modules/sequencer';
 import SchedulerWorker from '../scheduler-worker.ts?worker';
@@ -98,6 +99,7 @@ export class SoundEngine {
 
   // Shadow state — preserves setter values across ctx init.
   private _bpm = 110;
+  private _bpmDenom = 4;
   private _stepsPerBar = 16;
   private _stepUnit: 2 | 4 | 8 | 16 = 16;
   private _grouping: number[] = [16];
@@ -105,6 +107,13 @@ export class SoundEngine {
   private _swing = 0.5;
   private _strongAmp = 1.0;
   private _weakAmp = 0.55;
+  private _channelEffects: Array<ChannelEffects | undefined> = [];
+  private _mutedChannels = new Set<number>();
+  private _soloChannel: number | null = null;
+  /** Scheduled count-in oscillators — tracked so stop()/dispose() can
+   *  silence them immediately instead of letting remaining count-in
+   *  clicks play out after the user hits Stop. */
+  private countInNodes = new Set<OscillatorNode>();
 
   // ── Scheduler driver ───────────────────────────────────────────
   private readonly lookaheadMs = 15;
@@ -165,10 +174,28 @@ export class SoundEngine {
     if (!ctx) return;
     const master = ctx.createGain();
     master.gain.value = 0.85;
+    // Gentle master bus compressor / limiter — glues multi-voice hits
+    // together like a hardware drum machine and prevents digital clipping
+    // when accented voices + reverb/delay tails stack up.
+    const limiter = typeof ctx.createDynamicsCompressor === 'function'
+      ? ctx.createDynamicsCompressor()
+      : null;
+    if (limiter) {
+      limiter.threshold.value = -6;
+      limiter.knee.value = 12;
+      limiter.ratio.value = 4;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.14;
+    }
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 1024;
     analyser.smoothingTimeConstant = 0.78;
-    master.connect(analyser);
+    if (limiter) {
+      master.connect(limiter);
+      limiter.connect(analyser);
+    } else {
+      master.connect(analyser);
+    }
     analyser.connect(ctx.destination);
 
     const revBus = ctx.createGain();
@@ -198,8 +225,9 @@ export class SoundEngine {
     dry.gain.value = 0.85;
     dry.connect(master);
 
+    const stripCount = Math.max(NUM_CHANNELS, this.machines.length);
     const strips: ChannelStrip[] = [];
-    for (let i = 0; i < NUM_CHANNELS; i++) {
+    for (let i = 0; i < stripCount; i++) {
       strips.push(new ChannelStrip(ctx, dry, revBus, dlyBus, buildColorFxModule));
     }
 
@@ -281,16 +309,35 @@ export class SoundEngine {
       this.barListenerTimers.add(id);
     });
 
-    // Replay shadow state onto the sequencer so any setBpm / setStepUnit
-    // / setSwing / setAccents / setSequence calls made before ensureCtx
-    // take effect now.
-    sequencer.setBpm(this._bpm);
+    // Replay shadow state onto the sequencer + strips so any setter
+    // calls made before ensureCtx take effect now.
+    for (let i = 0; i < strips.length; i++) {
+      const fx = this._channelEffects[i];
+      if (fx) {
+        strips[i].applyParams(fx);
+        strips[i].applyColorFx(fx.colorFx);
+      }
+    }
+    sequencer.setBpm(quarterFromNatural(this._bpm, this._bpmDenom));
     sequencer.setStepUnit(this._stepUnit);
     sequencer.setStepsPerBar(this._stepsPerBar);
     sequencer.setSwing(this._swing);
     sequencer.setAccents(this._strongAmp, this._weakAmp);
     sequencer.setRowCount(strips.length);
     if (this._sequence.length > 0) sequencer.setSequence(this._sequence);
+    this.warmSamplerBuffers();
+  }
+
+  /** Preload any Sampler channel WAV buffers as soon as AudioContext exists. */
+  private warmSamplerBuffers(): void {
+    if (!this.ctx) return;
+    const ids: SampleId[] = [];
+    for (const m of this.machines) {
+      if (m.archetype === 'sampler' && 'sample' in m && typeof m.sample === 'string') {
+        ids.push(m.sample as SampleId);
+      }
+    }
+    if (ids.length > 0) preloadSamples(this.ctx, ids);
   }
 
   /** Dispatch a TriggerEvent to the right voice + strip. The
@@ -301,6 +348,9 @@ export class SoundEngine {
     const m = CHANNEL_TRIGGER_ADDRESS.exec(event.target);
     if (!m || !this.ctx) return;
     const ch = parseInt(m[1], 10);
+    if (this._soloChannel !== null ? ch !== this._soloChannel : this._mutedChannels.has(ch)) {
+      return;
+    }
     const cfg = this.machines[ch];
     const strip = this.strips[ch];
     if (!cfg || !strip) return;
@@ -342,6 +392,7 @@ export class SoundEngine {
   }
 
   applyChannelEffects(channelIdx: number, effects: ChannelEffects): void {
+    this._channelEffects[channelIdx] = effects;
     const strip = this.strips[channelIdx];
     if (!strip) return;
     strip.applyParams(effects);
@@ -358,6 +409,12 @@ export class SoundEngine {
     const next = this.machines.slice();
     next[channelIdx] = cfg;
     this.machines = next;
+  }
+
+  /** Set per-channel mute/solo mask (non-destructive — never alters strip levels). */
+  setMuteMask(muted: ReadonlySet<number>, solo: number | null): void {
+    this._mutedChannels = new Set(muted);
+    this._soloChannel = solo;
   }
 
   getAnalyser(): AnalyserNode | null {
@@ -401,10 +458,12 @@ export class SoundEngine {
   setMachines(machines: MachineConfig[]): void {
     this.ensureStripCount(machines.length);
     this.machines = machines;
+    this.warmSamplerBuffers();
   }
 
   setBpm(b: number): void {
     this._bpm = b;
+    this._bpmDenom = 4;
     this.sequencer?.setBpm(b);
   }
 
@@ -505,24 +564,26 @@ export class SoundEngine {
    *  across hot swaps stays stable (the sequencer re-anchors per row).
    *  Tracks the pattern doesn't include get an empty row that the
    *  sequencer harmlessly ticks past. */
-  loadPattern(p: Pattern): void {
+  loadPattern(p: Pattern, opts?: { preserveChannels?: boolean }): void {
     this._pattern = p;
 
-    // Channels — one per ALL_VOICES, machine = active kit's preset
-    // for that voice, effects = defaults.
-    const machines: MachineConfig[] = ALL_VOICES.map((voiceId) =>
-      buildKitMachine(this._kit, voiceId),
-    );
-    this.ensureStripCount(machines.length);
-    this.machines = machines;
+    if (!opts?.preserveChannels) {
+      // Channels — one per ALL_VOICES, machine = active kit's preset
+      // for that voice, effects = defaults.
+      const machines: MachineConfig[] = ALL_VOICES.map((voiceId) =>
+        buildKitMachine(this._kit, voiceId),
+      );
+      this.ensureStripCount(machines.length);
+      this.machines = machines;
 
-    // Apply default effects to each strip with the kit's reverb send
-    // baked in.
-    const reverbSend = KIT_REVERB_SEND[this._kit] ?? 0.15;
-    for (let i = 0; i < this.strips.length; i++) {
-      this.applyChannelParams(i, {
-        level: 0.85, pan: 0, reverbSend, delaySend: 0,
-      });
+      // Apply default effects to each strip with the kit's reverb send
+      // baked in.
+      const reverbSend = KIT_REVERB_SEND[this._kit] ?? 0.15;
+      for (let i = 0; i < this.strips.length; i++) {
+        this.applyChannelParams(i, {
+          level: 0.85, pan: 0, reverbSend, delaySend: 0,
+        });
+      }
     }
 
     // Sequence — translate Pattern.tracks into positional rows.
@@ -588,6 +649,7 @@ export class SoundEngine {
    *  internally. Sound page's setBpm() takes quarter BPM directly. */
   setNaturalBpm(naturalBpm: number, denom: number): void {
     this._bpm = naturalBpm;
+    this._bpmDenom = denom;
     this.sequencer?.setBpm(quarterFromNatural(naturalBpm, denom));
   }
 
@@ -650,6 +712,11 @@ export class SoundEngine {
     }
     for (const id of this.barListenerTimers) clearTimeout(id);
     this.barListenerTimers.clear();
+    for (const osc of this.countInNodes) {
+      try { osc.stop(); } catch { /* already stopped */ }
+      try { osc.disconnect(); } catch { /* already disconnected */ }
+    }
+    this.countInNodes.clear();
     if (this.worker) {
       this.worker.postMessage({ type: 'stop' });
     }
@@ -666,6 +733,12 @@ export class SoundEngine {
     g.gain.setValueAtTime(amp * 0.5, when);
     g.gain.exponentialRampToValueAtTime(0.0001, when + 0.03);
     osc.connect(g).connect(master);
+    this.countInNodes.add(osc);
+    osc.onended = () => {
+      this.countInNodes.delete(osc);
+      try { osc.disconnect(); } catch { /* ignore */ }
+      try { g.disconnect(); } catch { /* ignore */ }
+    };
     osc.start(when);
     osc.stop(when + 0.05);
   }

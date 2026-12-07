@@ -9,6 +9,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { PATTERNS } from './seed';
+import { PatternSchema } from './schema';
 import { trackMeta, type Velocity, type Pattern } from './types';
 
 type Inv = { id: string; msg: string };
@@ -27,6 +28,15 @@ function scan(predicate: (p: Pattern) => string | null): Inv[] {
 describe('Pattern library invariants', () => {
   it('has ≥ 500 patterns (smoke test against accidental deletions)', () => {
     expect(PATTERNS.length).toBeGreaterThanOrEqual(500);
+  });
+
+  it('every seed pattern passes PatternSchema validation', () => {
+    const bad = scan((p) => {
+      const res = PatternSchema.safeParse(p);
+      if (res.success) return null;
+      return res.error.issues.map((i) => `${i.path.join('.') || '<root>'}: ${i.message}`).join('; ');
+    });
+    expect(bad).toEqual([]);
   });
 
   it('every pattern has a unique id', () => {

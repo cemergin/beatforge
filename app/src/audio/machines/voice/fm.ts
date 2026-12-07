@@ -47,6 +47,12 @@ export const FM_PRESETS: Record<string, Partial<FmConfig>> = {
   oud:        { pitch: 200, ratio: 1,    index: 90,  decay: 600,  feedback: 0.1 },
   music_box:  { pitch: 660, ratio: 6,    index: 280, decay: 900,  feedback: 0 },
   sitar:      { pitch: 280, ratio: 2.41, index: 380, decay: 1200, feedback: 0.3 },
+  // Drum-synth FM voices (Elektron Model:Cycles / DrumBrute / LIVEN XFM).
+  fmSnare:    { pitch: 210, ratio: 3.14, index: 650, decay: 160,  feedback: 0.65 },
+  fmHat:      { pitch: 980, ratio: 4.73, index: 760, decay: 95,   feedback: 0.72 },
+  fmBell:     { pitch: 480, ratio: 1.41, index: 420, decay: 650,  feedback: 0.2 },
+  fmRim:      { pitch: 520, ratio: 2.71, index: 520, decay: 75,   feedback: 0.35 },
+  bruteFm:    { pitch: 185, ratio: 1.62, index: 480, decay: 260,  feedback: 0.4 },
 };
 
 export const Fm: VoiceMachine<FmConfig> = {

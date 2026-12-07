@@ -10,7 +10,7 @@
 import { z } from 'zod';
 import type { KnobSpec, ModValues, VoiceCtx, VoiceMachine } from '../types';
 import { knobValue } from '../types';
-import { ampEnvelope, createOsc } from '../_shared/audio';
+import { ampEnvelope, createBiquad, createGain, createNoise, createOsc, startNoise } from '../_shared/audio';
 
 const KNOBS = [
   { id: 'pitch',      label: 'Pitch',      min: 50,  max: 1500, default: 220, curve: 'exp', unit: 'Hz' },
@@ -78,6 +78,22 @@ export const Modal: VoiceMachine<ModalConfig> = {
     const decay      = knobValue(cfg, 'decay', mod) / 1000;
     const inharmonic = knobValue(cfg, 'inharmonic', mod);
 
+    // Physical strike exciter: short pitch-tracked bandpassed noise
+    // burst mimicking a mallet or finger impact on bronze/skin before
+    // the damped modal partials ring out.
+    const exciter = createNoise(ctx, 0.02);
+    const exFilt = createBiquad(ctx);
+    exFilt.type = 'bandpass';
+    exFilt.frequency.value = Math.max(400, Math.min(6000, pitch * 3.5));
+    exFilt.Q.value = 1.6;
+    const exGain = createGain(ctx);
+    exGain.gain.setValueAtTime(amp * 0.28, when);
+    exGain.gain.exponentialRampToValueAtTime(0.0001, when + 0.008);
+    exciter.connect(exFilt);
+    exFilt.connect(exGain);
+    exGain.connect(destination);
+    startNoise(exciter, when, when + 0.014);
+
     for (let n = 1; n <= partials; n++) {
       // Frequency: integer harmonic + inharmonic perturbation. n=1 is
       // always exactly the fundamental — anchors pitch perception.
@@ -95,8 +111,14 @@ export const Modal: VoiceMachine<ModalConfig> = {
 
       const osc = createOsc(ctx);
       osc.type = 'sine';
-      osc.frequency.value = f;
-      const env = ampEnvelope(ctx, when, partialAmp, 0.003, partialDecay);
+      if (n === 1 && damping >= 0.45) {
+        // Subtle membrane-stretch pitch bend on hand-drum presets (tabla, bayan, daf, frame).
+        osc.frequency.setValueAtTime(f * 1.05, when);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, f), when + 0.025);
+      } else {
+        osc.frequency.value = f;
+      }
+      const env = ampEnvelope(ctx, when, partialAmp, 0.002, partialDecay);
       osc.connect(env);
       env.connect(destination);
       osc.start(when);

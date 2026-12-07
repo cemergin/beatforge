@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import type { KnobSpec, ModValues, VoiceCtx, VoiceMachine } from '../types';
 import { knobValue } from '../types';
-import { createBiquad, createGain, createNoise } from '../_shared/audio';
+import { createBiquad, createGain, createNoise, startNoise } from '../_shared/audio';
 
 const KNOBS = [
   { id: 'density', label: 'Bursts',  min: 2,    max: 6,    default: 4,    curve: 'lin', unit: '' },
@@ -58,27 +58,30 @@ export const Clap: VoiceMachine<ClapConfig> = {
     const cutoff  = knobValue(cfg, 'cutoff', mod);
     const pitch   = knobValue(cfg, 'pitch', mod);
 
-    // Filter that all bursts share — bandpass tuned to `cutoff`,
-    // brightened by `pitch`.
+    // Shared output filter — each burst has its OWN envelope feeding
+    // INTO the filter (`noise_i → env_i → filt → destination`) so
+    // bursts don't bleed into each other's envelopes.
     const filt = createBiquad(ctx);
     filt.type = 'bandpass';
     filt.frequency.value = cutoff + pitch * 800;
-    filt.Q.value = 0.6 + pitch * 1.5;
+    filt.Q.value = 0.7 + pitch * 1.4;
+    filt.connect(destination);
 
-    // First (density-1) bursts are short; the final burst carries the tail.
+    // First (density-1) bursts are short with subtle human micro-jitter;
+    // the final burst carries the reverberant room tail.
     for (let i = 0; i < density; i++) {
       const isLast = i === density - 1;
-      const burstDecay = isLast ? decay : 0.018;
-      const t = when + i * spread;
+      const burstDecay = isLast ? decay : 0.016;
+      const jitter = (i === 0 || isLast) ? 0 : (Math.random() - 0.5) * 0.0024;
+      const t = Math.max(when, when + i * spread + jitter);
       const noise = createNoise(ctx, burstDecay + 0.03);
       const env = createGain(ctx);
       env.gain.setValueAtTime(0, t);
-      env.gain.linearRampToValueAtTime(amp * (isLast ? 0.6 : 0.45), t + 0.001);
+      env.gain.linearRampToValueAtTime(amp * (isLast ? 0.65 : 0.48), t + 0.001);
       env.gain.exponentialRampToValueAtTime(0.0001, t + burstDecay);
-      noise.connect(filt).connect(env);
-      env.connect(destination);
-      noise.start(t);
-      noise.stop(t + burstDecay + 0.02);
+      noise.connect(env);
+      env.connect(filt);
+      startNoise(noise, t, t + burstDecay + 0.02);
     }
   },
 };

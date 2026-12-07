@@ -36,7 +36,9 @@ export const WAVEFOLDER_PRESETS: Record<string, Partial<WavefolderConfig>> = {
   metal:   { pitch: 320, fold: 0.9, decay: 600,  asymmetry: 0.5, pitchEnd: 220 },
   zap:     { pitch: 880, fold: 0.6, decay: 200,  asymmetry: 0.0, pitchEnd: 110 },
   drone:   { pitch: 110, fold: 0.4, decay: 2000, asymmetry: 0.1, pitchEnd: 110 },
-  pulse:   { pitch: 440, fold: 0.85, decay: 100, asymmetry: 0.4, pitchEnd: 440 },
+  pulse:     { pitch: 440, fold: 0.85, decay: 100,  asymmetry: 0.4,  pitchEnd: 440 },
+  volcaKick: { pitch: 180, fold: 0.55, decay: 260,  asymmetry: 0.15, pitchEnd: 52 },
+  volcaSnare:{ pitch: 340, fold: 0.88, decay: 130,  asymmetry: 0.45, pitchEnd: 170 },
 };
 
 /** Build a wavefolder transfer curve. Folding triangle wave produces

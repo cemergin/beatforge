@@ -103,6 +103,8 @@ export function useMetronome(engine: SoundEngine, opts: MetronomeOptions): UseMe
   const session = useSession();
   const bpm = session.bpm;
   const swing = session.swing;
+  const strong = session.strong;
+  const weak = session.weak;
   // The session object identity churns on every BPM/swing/etc change
   // because SessionProvider's value is useMemo'd over those state
   // pieces. Capture it via a ref so async work (the trainer's
@@ -125,6 +127,12 @@ export function useMetronome(engine: SoundEngine, opts: MetronomeOptions): UseMe
     const v = typeof next === 'function' ? next(sessionRef.current.swing) : next;
     sessionRef.current.setSwing(v);
   }, []);
+  const setStrong = useCallback((next: number) => {
+    sessionRef.current.setStrong(next);
+  }, []);
+  const setWeak = useCallback((next: number) => {
+    sessionRef.current.setWeak(next);
+  }, []);
 
   // Completion callback held in a ref so callers can pass an inline
   // arrow without churning the trainer effects' deps.
@@ -132,8 +140,6 @@ export function useMetronome(engine: SoundEngine, opts: MetronomeOptions): UseMe
   useEffect(() => { onCompleteRef.current = opts.onTrainerComplete; }, [opts.onTrainerComplete]);
 
   // ── State ────────────────────────────────────────────────────────
-  const [strong, setStrong] = useState(100);
-  const [weak, setWeak] = useState(55);
   const [countInBars, setCountInBars] = useState(0);
   const [countingIn, setCountingIn] = useState(false);
   const [trainerOn, setTrainerOn] = useState(false);

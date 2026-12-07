@@ -15,14 +15,74 @@ export function parseStepUnit(n: number): StepUnit | null {
 export type Velocity = 0 | 1 | 2;   // 0 = off, 1 = ghost, 2 = accent
 
 export type KitId =
-  | '808' | '909' | '707' | '727'
-  | 'frameDrum' | 'tabla' | 'gamelan'
-  | 'congas' | 'latin';
+  | '808' | '909' | '707' | '727' | '606' | 'cr78'
+  | 'volca' | 'brute' | 'liven' | 'elektron' | 'plaits'
+  | 'frameDrum' | 'tabla' | 'gamelan' | 'congas' | 'latin'
+  | 'acoustic' | 'realTabla' | 'realEast';
 
 // Single source of truth for kit + voice enumerations. Adding a new
 // kit or voice means updating the union above AND this list — TS will
 // flag drift via the `satisfies readonly KitId[]` constraint.
-export const ALL_KITS = ['808', '909', '707', '727', 'frameDrum', 'tabla', 'gamelan', 'congas', 'latin'] as const satisfies readonly KitId[];
+export const ALL_KITS = [
+  '808', '909', '707', '727', '606', 'cr78',
+  'volca', 'brute', 'liven', 'elektron', 'plaits',
+  'frameDrum', 'tabla', 'gamelan', 'congas', 'latin',
+  'acoustic', 'realTabla', 'realEast',
+] as const satisfies readonly KitId[];
+
+/** Human-friendly display label per KitId. */
+export const KIT_LABELS: Record<KitId, string> = {
+  '808': '808',
+  '909': '909',
+  '707': '707',
+  '727': '727',
+  '606': '606',
+  cr78: 'CR-78',
+  volca: 'Volca',
+  brute: 'Brute',
+  liven: 'Lofi-12',
+  elektron: 'Cycles FM',
+  plaits: 'Plaits',
+  frameDrum: 'Frame',
+  tabla: 'Tabla',
+  gamelan: 'Gamelan',
+  congas: 'Congas',
+  latin: 'Latin',
+  acoustic: 'Gretsch',
+  realTabla: 'Real Tabla',
+  realEast: 'Taiko',
+};
+
+/** Tooltip inspiration notes per KitId. */
+export const KIT_TITLES: Record<KitId, string> = {
+  '808': 'Roland TR-808 / Behringer RD-8 — deep sub analog',
+  '909': 'Roland TR-909 / Behringer RD-9 — punchy house/techno',
+  '707': 'Roland TR-707 — crisp 80s digital-style',
+  '727': 'Roland TR-727 — Latin electronic percussion',
+  '606': 'Roland TR-606 / Behringer RD-6 — razor metallic analog',
+  cr78: 'Roland CR-78 / Behringer RD-78 — warm vintage 1978',
+  volca: 'Korg Volca Drum — wavefolded & resonant DSP',
+  brute: 'Arturia DrumBrute Impact — aggressive overdriven analog',
+  liven: 'Sonicware LIVEN Lofi-12 — dusty 12-bit crushed grooves',
+  elektron: 'Elektron Model:Cycles / Digitone — sculpted FM drums',
+  plaits: 'Mutable Instruments Plaits / Elements — physical-modeling drums & modal resonator',
+  frameDrum: 'Frame drum, darbuka & riq (synthesized)',
+  tabla: 'North Indian bayan & dayan (synthesized)',
+  gamelan: 'Indonesian bronze gongs & metallophones (synthesized)',
+  congas: 'Afro-Cuban congas, djembe & bongo (synthesized)',
+  latin: 'Claves, woodblock, agogo & maraca (synthesized)',
+  acoustic: 'Recorded Gretsch acoustic drum kit + real claps (CC0 Dirt-Samples, cached offline)',
+  realTabla: 'Recorded acoustic Indian tabla (CC0 Dirt-Samples, cached offline)',
+  realEast: 'Recorded Taiko, Shime-daiko, Hyoshigi & Ohkawa (CC0 Dirt-Samples, cached offline)',
+};
+
+export const KIT_GROUPS: ReadonlyArray<{ label: string; kits: readonly KitId[] }> = [
+  { label: 'Classic',      kits: ['808', '909', '707', '727', '606', 'cr78'] },
+  { label: 'Synth',        kits: ['plaits', 'volca', 'brute', 'liven', 'elektron'] },
+  { label: 'Real Samples', kits: ['acoustic', 'realTabla', 'realEast'] },
+  { label: 'World Synth',  kits: ['frameDrum', 'tabla', 'gamelan', 'congas', 'latin'] },
+];
+
 export const ALL_VOICES = ['KK', 'SN', 'HH', 'OH', 'CP'] as const satisfies readonly VoiceId[];
 
 /** Type-safe Object.keys over a Partial<Record<VoiceId, ...>>. Replaces

@@ -4,7 +4,7 @@
 import { z } from 'zod';
 import type { KnobSpec, ModValues, VoiceCtx, VoiceMachine } from '../types';
 import { knobValue } from '../types';
-import { ampEnvelope, createBiquad, createGain, createNoise, createOsc } from '../_shared/audio';
+import { ampEnvelope, createBiquad, createGain, createNoise, createOsc, startNoise } from '../_shared/audio';
 
 // Note: 5 knobs is the design ceiling. We fold "ratio" into the
 // `pitch` axis by making it a function of pitch (legacy 808 used
@@ -53,6 +53,10 @@ export const SNARE_PRESETS: Record<string, Partial<SnareConfig>> = {
   '808':  { pitch: 185, snap: 1800, decay: 120, tone: 0.45, noiseDecay: 150 },
   '909':  { pitch: 220, snap: 2400, decay: 130, tone: 0.55, noiseDecay: 130 },
   '707':  { pitch: 195, snap: 1900, decay: 100, tone: 0.5,  noiseDecay: 90 },
+  '606':  { pitch: 240, snap: 3400, decay: 75,  tone: 0.68, noiseDecay: 105 },
+  cr78:   { pitch: 170, snap: 1450, decay: 90,  tone: 0.38, noiseDecay: 110 },
+  brute:  { pitch: 215, snap: 2900, decay: 140, tone: 0.72, noiseDecay: 165 },
+  lofi:   { pitch: 165, snap: 1250, decay: 150, tone: 0.35, noiseDecay: 140 },
   rim:    { pitch: 320, snap: 5000, decay: 60,  tone: 0.85, noiseDecay: 40 },
   brush:  { pitch: 180, snap: 1200, decay: 200, tone: 0.2,  noiseDecay: 250 },
   // World — slap/edge tones from frame & barrel drums.
@@ -80,29 +84,46 @@ export const Snare: VoiceMachine<SnareConfig> = {
     const tone       = knobValue(cfg, 'tone', mod);
     const noiseDecay = knobValue(cfg, 'noiseDecay', mod) / 1000;
 
-    // Tonal body: 2 detuned oscillators (fundamental + pitch-locked
-    // ratio so 808/909 presets recreate the legacy frequency pairs).
-    const o1 = createOsc(ctx); o1.frequency.value = pitch;
-    const o2 = createOsc(ctx); o2.frequency.value = pitch * bodyRatio(pitch);
-    const oscEnv = ampEnvelope(ctx, when, amp * 0.5 * (1 - tone), 0.002, decay * 0.6);
-    o1.connect(oscEnv); o2.connect(oscEnv);
-    oscEnv.connect(destination);
-    o1.start(when); o2.start(when);
-    o1.stop(when + decay + 0.05); o2.stop(when + decay + 0.05);
+    // Tonal body: 2 detuned membrane modes with fast downward pitch-drop
+    // (real drumheads stretch at impact and relax to fundamental).
+    const ratio = bodyRatio(pitch);
+    const o1 = createOsc(ctx);
+    o1.type = 'triangle';
+    o1.frequency.setValueAtTime(pitch * 1.45, when);
+    o1.frequency.exponentialRampToValueAtTime(Math.max(20, pitch), when + 0.018);
 
-    // Noise: bandpass-filtered for "snap."
+    const o2 = createOsc(ctx);
+    o2.type = 'sine';
+    o2.frequency.setValueAtTime(pitch * ratio * 1.35, when);
+    o2.frequency.exponentialRampToValueAtTime(Math.max(20, pitch * ratio), when + 0.015);
+
+    const oscEnv = ampEnvelope(ctx, when, amp * 0.55 * (1 - tone * 0.75), 0.0015, decay * 0.65);
+    o1.connect(oscEnv);
+    o2.connect(oscEnv);
+    oscEnv.connect(destination);
+    o1.start(when);
+    o2.start(when);
+    o1.stop(when + decay + 0.05);
+    o2.stop(when + decay + 0.05);
+
+    // Snare wires: HP→BP filtered cached noise with random offset +
+    // crisp 2 ms stick-crack attack so rolls stay punchy and organic.
     const noise = createNoise(ctx, noiseDecay + 0.05);
+    const hp = createBiquad(ctx);
+    hp.type = 'highpass';
+    hp.frequency.value = 650;
     const filt = createBiquad(ctx);
     filt.type = 'bandpass';
     filt.frequency.value = snap;
-    filt.Q.value = 0.6;
+    filt.Q.value = 0.75;
     const noiseEnv = createGain(ctx);
     noiseEnv.gain.setValueAtTime(0, when);
-    noiseEnv.gain.linearRampToValueAtTime(amp * 0.7 * tone, when + 0.002);
+    noiseEnv.gain.linearRampToValueAtTime(amp * 0.85 * Math.max(0.15, tone), when + 0.0015);
     noiseEnv.gain.exponentialRampToValueAtTime(0.0001, when + noiseDecay);
-    noise.connect(filt).connect(noiseEnv);
+    noise.connect(hp);
+    hp.connect(filt);
+    filt.connect(noiseEnv);
     noiseEnv.connect(destination);
-    noise.start(when);
-    noise.stop(when + noiseDecay + 0.02);
+    startNoise(noise, when, when + noiseDecay + 0.02);
   },
 };

@@ -13,18 +13,60 @@ export function createBiquad(ctx: AudioContext): BiquadFilterNode {
   return ctx.createBiquadFilter();
 }
 
-/** Short-lived white-noise buffer source. Fills `dur` seconds of
- *  [-1, 1] uniform noise and returns an unstarted source. Caller is
- *  responsible for connect() + start(). */
-export function createNoise(ctx: AudioContext, dur: number): AudioBufferSourceNode {
-  const rate = ctx.sampleRate;
-  const len = Math.ceil(rate * dur);
-  const buf = ctx.createBuffer(1, len, rate);
+// Shared 2-second white-noise buffer cached per AudioContext so rapid
+// snare/hat/clap triggers don't allocate + GC AudioBuffers on every hit.
+const noiseBufferCache = new WeakMap<AudioContext, AudioBuffer>();
+const NOISE_BUF_SEC = 2.0;
+
+function getNoiseBuffer(ctx: AudioContext): AudioBuffer {
+  let buf = noiseBufferCache.get(ctx);
+  if (buf) return buf;
+  const rate = ctx.sampleRate || 44100;
+  const len = Math.ceil(rate * NOISE_BUF_SEC);
+  buf = ctx.createBuffer(1, len, rate);
   const d = buf.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  noiseBufferCache.set(ctx, buf);
+  return buf;
+}
+
+/** White-noise buffer source backed by a per-context cached buffer.
+ *  Loops seamlessly and uses a random start offset via `startNoise()`
+ *  so consecutive hits never sound phase-locked. */
+export function createNoise(ctx: AudioContext, _dur: number): AudioBufferSourceNode {
+  void _dur;
   const src = ctx.createBufferSource();
-  src.buffer = buf;
+  src.buffer = getNoiseBuffer(ctx);
+  src.loop = true;
   return src;
+}
+
+/** Start a cached noise source at a random offset within the buffer so
+ *  rapid consecutive hits (16th-note hats, snare rolls) sound organic. */
+export function startNoise(src: AudioBufferSourceNode, when: number, stopAt: number): void {
+  const offset = Math.random() * (NOISE_BUF_SEC * 0.75);
+  src.start(when, offset);
+  src.stop(stopAt);
+}
+
+// Cached soft-clipping tanh curve for warm analog-style drum body saturation.
+let softClipCurve: Float32Array<ArrayBuffer> | null = null;
+
+export function createSoftClipper(ctx: AudioContext, drive = 1.6): WaveShaperNode {
+  const ws = ctx.createWaveShaper();
+  if (!softClipCurve) {
+    const n = 256;
+    const curve = new Float32Array(new ArrayBuffer(n * 4));
+    const norm = Math.tanh(drive);
+    for (let i = 0; i < n; i++) {
+      const x = (i * 2) / (n - 1) - 1;
+      curve[i] = Math.tanh(x * drive) / norm;
+    }
+    softClipCurve = curve;
+  }
+  ws.curve = softClipCurve;
+  ws.oversample = '2x';
+  return ws;
 }
 
 /** Short-burst transient duration shared by clap, crackle, etc.

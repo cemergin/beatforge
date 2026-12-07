@@ -1,4 +1,4 @@
-import type { Genre, KitId, RegionId } from '../../patterns/types';
+import { KIT_LABELS, type Genre, type KitId, type RegionId } from '../../patterns/types';
 import { useT, useLang, type Key } from '../../i18n';
 import { REGIONS, localizedRegion } from './regions';
 import type { FilterState } from './filterState';
@@ -84,7 +84,7 @@ export function Filters({
         label={t('library.ensemble_filter')}
         values={allKits}
         selected={filters.kits}
-        renderLabel={(v) => (v === 'frameDrum' ? 'frame' : v)}
+        renderLabel={(v) => KIT_LABELS[v as KitId] ?? v}
         onToggle={(v) => setFilters({ ...filters, kits: toggle(filters.kits, v as KitId) })}
         onClear={() => setFilters({ ...filters, kits: [] })}
       />

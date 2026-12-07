@@ -85,7 +85,9 @@
       } catch {}
       try {
         const l = localStorage.getItem('bf_lang');
-        if (l === 'en' || l === 'tr' || l === 'es') document.documentElement.lang = l;
+        if (l === 'en' || l === 'tr' || l === 'es' || l === 'zh' || l === 'fr' || l === 'hi' || l === 'ru') {
+          document.documentElement.lang = l;
+        }
       } catch {}
     </script>
   </head>

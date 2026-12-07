@@ -21,6 +21,8 @@ import { Crackle } from './voice/crackle';
 import { Chip } from './voice/chip';
 import { Formant } from './voice/formant';
 import { PhaseDistort } from './voice/phase-distort';
+import { Plaits } from './voice/plaits';
+import { Sampler } from './voice/sampler';
 
 // ── Voice machines ───────────────────────────────────────────────
 // Add archetypes here as they're implemented. The exhaustiveness
@@ -41,6 +43,8 @@ export const VOICE_MACHINES = {
   chip: Chip,
   formant: Formant,
   'phase-distort': PhaseDistort,
+  plaits: Plaits,
+  sampler: Sampler,
 } as const satisfies Record<string, VoiceMachine>;
 
 export type VoiceArchetypeId = keyof typeof VOICE_MACHINES;
@@ -67,6 +71,8 @@ export const MACHINE_CATEGORY: Record<VoiceArchetypeId, MachineCategory> = {
   chip:    'synth',
   formant: 'synth',
   'phase-distort': 'synth',
+  plaits:  'drum',
+  sampler: 'drum',
 };
 
 export const MACHINE_CATEGORY_LABEL: Record<MachineCategory, string> = {

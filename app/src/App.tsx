@@ -3,7 +3,7 @@ import { LangPicker } from './components/LangPicker';
 import { useT } from './i18n';
 import { SoundEngine } from './audio/runtime/sound-engine';
 import { Practice } from './modes/Practice/Practice';
-import { ALL_KITS, type KitId, type Pattern } from './patterns/types';
+import { type Pattern } from './patterns/types';
 import { SessionProvider, useSession } from './modules/session';
 import { PATTERNS } from './patterns/seed';
 import { makeRouter, type Router } from './modules/router';
@@ -20,10 +20,11 @@ const Midi = lazy(() => import('./modes/Midi/Midi').then((m) => ({ default: m.Mi
 import { patternById, registerPatternSource } from './patterns/seed';
 import { deserializePattern } from './patterns/serialize';
 import { loadAllSafe } from './lib/db';
-import { getMasterVolume } from './lib/storage';
+import { getMasterVolume, readStorage, writeStorage } from './lib/storage';
 import { logError, logWarn } from './lib/log';
 import { readUrlState, type Tab, type UrlState } from './lib/urlState';
 import { UpdateBanner } from './components/UpdateBanner';
+import { ConfirmDialog } from './components/ConfirmDialog';
 import './styles/app.css';
 
 type Theme = 'warm' | 'noir' | 'paper';
@@ -51,7 +52,7 @@ export default function App() {
   }, [engine]);
 
   const [theme, setTheme] = useState<Theme>(() => {
-    const raw = localStorage.getItem('bf_theme');
+    const raw = readStorage('bf_theme');
     return THEMES.includes(raw as Theme) ? (raw as Theme) : 'warm';
   });
 
@@ -59,7 +60,7 @@ export default function App() {
     // URL first, so shared links are the source of truth on load.
     const url = readCurrentUrl();
     if (url.tab) return url.tab;
-    const t = localStorage.getItem('bf_tab');
+    const t = readStorage('bf_tab');
     if (t === 'library' || t === 'practice' || t === 'studio' || t === '_midi') return t;
     // Old 'sound' setting → studio (the Sound page was renamed to
     // Studio; its features ported in place).
@@ -70,7 +71,7 @@ export default function App() {
   const [patternId, setPatternId] = useState<string>(() => {
     const url = readCurrentUrl();
     if (url.pattern) return url.pattern;
-    return localStorage.getItem('bf_pattern') || 'karsilama';
+    return readStorage('bf_pattern') || 'karsilama';
   });
 
   // Practice → Sound handoff: a saved-soundPattern id. Cleared by Sound
@@ -142,11 +143,11 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem('bf_theme', theme);
+    writeStorage('bf_theme', theme);
   }, [theme]);
 
   useEffect(() => {
-    localStorage.setItem('bf_tab', tab);
+    writeStorage('bf_tab', tab);
   }, [tab]);
 
   // Reflect (tab, patternId) into the URL. For seed patterns we write
@@ -226,26 +227,19 @@ export default function App() {
   }, [tab, patternId]);
 
   useEffect(() => {
-    // Validate against the known kit list — a foreign value (older
-    // kit id, manual edit, future-version persistence) would otherwise
-    // flow into engine.setKit and produce a silent dead kit. Same
-    // pattern as bf_theme validation.
-    const raw = localStorage.getItem('bf_kit');
-    const savedKit: KitId = (raw && (ALL_KITS as readonly string[]).includes(raw))
-      ? (raw as KitId)
-      : '808';
-    engine.setKit(savedKit);
     engine.setMasterVolume(getMasterVolume());
     return () => { engine.stop(); };
   }, [engine]);
 
-  // Tab switches stop in-flight playback (the user clicks play in
-  // the new tab to resume). State stays sticky via the session —
-  // pattern hits, channel sounds, kit, and bpm carry over without
-  // the audio context jank of cross-tab continuation.
+  // Practice ↔ Studio share one live session + engine — keep playback
+  // running seamlessly when hopping between them so you can tweak a
+  // sound in Studio and return to Practice without missing a beat.
+  // Switching to Library stops playback so card previews start clean.
   const switchTab = (next: Tab) => {
     if (next !== tab) {
-      engine.stop();
+      const continuous = (tab === 'practice' && next === 'studio')
+        || (tab === 'studio' && next === 'practice');
+      if (!continuous) engine.stop();
       setTab(next);
     }
   };
@@ -418,39 +412,36 @@ function ModeShell({
   //
   // Dirty guard — if the user has unsaved sticky edits and an external
   // navigation (Library card, URL change, browser back) wants to load
-  // a different pattern, prompt before discarding. Cancel reverts
-  // patternId so the URL/state stays consistent.
-  //
-  // Re-entry guard: setPatternId(session.pattern.id) on Cancel re-fires
-  // this effect synchronously. Without the in-flight ref, double-clicks
-  // on Library cards while the confirm dialog is open compound state
-  // (multiple confirms stack, prior cancellations get clobbered).
-  const dirtyGuardInFlightRef = useRef(false);
+  // a different pattern, open a non-blocking themed ConfirmDialog
+  // instead of browser window.confirm() so audio & PWA chrome stay smooth.
+  const [pendingPattern, setPendingPattern] = useState<Pattern | null>(null);
   const sessionPatternId = session.pattern.id;
   const sessionDirty = session.dirty;
   const sessionPatternName = session.pattern.name;
   const sessionLoadPattern = session.loadPattern;
   useEffect(() => {
-    if (dirtyGuardInFlightRef.current) return;
     if (sessionPatternId === patternId) return;
     const p = patternById(patternId);
     if (!p) return;
     if (sessionDirty) {
-      dirtyGuardInFlightRef.current = true;
-      try {
-        const ok = window.confirm(
-          t('dirty_guard.confirm', { name: sessionPatternName, next: p.name }),
-        );
-        if (!ok) {
-          setPatternId(sessionPatternId);
-          return;
-        }
-      } finally {
-        dirtyGuardInFlightRef.current = false;
-      }
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- queue confirmation dialog for external pattern switch.
+      setPendingPattern(p);
+      return;
     }
     sessionLoadPattern(p);
-  }, [patternId, sessionPatternId, sessionDirty, sessionPatternName, sessionLoadPattern, setPatternId, t]);
+  }, [patternId, sessionPatternId, sessionDirty, sessionLoadPattern]);
+
+  const confirmPendingPattern = useCallback(() => {
+    if (!pendingPattern) return;
+    const next = pendingPattern;
+    setPendingPattern(null);
+    sessionLoadPattern(next);
+  }, [pendingPattern, sessionLoadPattern]);
+
+  const cancelPendingPattern = useCallback(() => {
+    setPendingPattern(null);
+    setPatternId(sessionPatternId);
+  }, [sessionPatternId, setPatternId]);
 
   // Modular control plane lives at the shell level so input-mapped
   // ParamEvents (from the secret MIDI tab) drive audio regardless of
@@ -512,6 +503,8 @@ function ModeShell({
           engine={engine}
           patternId={patternId}
           onPatternChange={setPatternId}
+          onOpenStudio={() => setTab('studio')}
+          onOpenLibrary={() => { engine.stop(); setTab('library'); }}
           onOpenSoundPattern={(id) => {
             setInitialSoundPatternId(id);
             setTab('studio');
@@ -533,6 +526,7 @@ function ModeShell({
             engine={engine}
             initialSoundPatternId={initialSoundPatternId}
             onConsumedInitial={() => setInitialSoundPatternId(null)}
+            onOpenPractice={() => setTab('practice')}
           />
         </Suspense>
       )}
@@ -541,6 +535,15 @@ function ModeShell({
           <Midi bridge={midiBridge} channels={channels} />
         </Suspense>
       )}
+      <ConfirmDialog
+        open={pendingPattern !== null}
+        title="Unsaved changes"
+        message={pendingPattern ? t('dirty_guard.confirm', { name: sessionPatternName, next: pendingPattern.name }) : ''}
+        confirmLabel="Discard & switch"
+        cancelLabel="Keep editing"
+        onConfirm={confirmPendingPattern}
+        onCancel={cancelPendingPattern}
+      />
     </>
   );
 }

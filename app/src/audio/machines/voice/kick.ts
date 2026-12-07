@@ -13,7 +13,15 @@
 import { z } from 'zod';
 import type { KnobSpec, ModValues, VoiceCtx, VoiceMachine } from '../types';
 import { knobValue } from '../types';
-import { ampEnvelope, createGain, createOsc } from '../_shared/audio';
+import {
+  ampEnvelope,
+  createBiquad,
+  createGain,
+  createNoise,
+  createOsc,
+  createSoftClipper,
+  startNoise,
+} from '../_shared/audio';
 
 const KNOBS = [
   { id: 'pitch',      label: 'Pitch',       min: 30,  max: 400,  default: 150, curve: 'exp', unit: 'Hz' },
@@ -49,6 +57,11 @@ export const KICK_PRESETS: Record<string, Partial<KickConfig>> = {
   '808':   { pitch: 150, pitchEnd: 40, pitchDecay: 80,  decay: 600, click: 0 },
   '909':   { pitch: 180, pitchEnd: 42, pitchDecay: 80,  decay: 350, click: 0.4 },
   '707':   { pitch: 140, pitchEnd: 55, pitchDecay: 80,  decay: 280, click: 0.4 },
+  '606':   { pitch: 165, pitchEnd: 52, pitchDecay: 45,  decay: 220, click: 0.35 },
+  cr78:    { pitch: 120, pitchEnd: 56, pitchDecay: 38,  decay: 190, click: 0.15 },
+  brute:   { pitch: 210, pitchEnd: 38, pitchDecay: 65,  decay: 420, click: 0.8 },
+  lofi:    { pitch: 115, pitchEnd: 46, pitchDecay: 70,  decay: 340, click: 0.2 },
+  elektron:{ pitch: 195, pitchEnd: 36, pitchDecay: 55,  decay: 480, click: 0.5 },
   sub:     { pitch: 90,  pitchEnd: 30, pitchDecay: 120, decay: 900, click: 0 },
   punch:   { pitch: 200, pitchEnd: 60, pitchDecay: 40,  decay: 250, click: 0.7 },
   // World — handheld + folk drums voiced through the kick model.
@@ -76,35 +89,58 @@ export const Kick: VoiceMachine<KickConfig> = {
     const decay      = knobValue(cfg, 'decay', mod) / 1000;
     const click      = knobValue(cfg, 'click', mod);
 
-    // Body: sine sweep + amp envelope.
+    // Body: two-stage sine pitch sweep (fast initial skin-stretch drop
+    // into the main sub sweep) + warm tanh soft-saturation so the kick
+    // translates cleanly on laptop/phone speakers too.
     const osc = createOsc(ctx);
-    osc.frequency.setValueAtTime(pitch, when);
+    osc.type = 'sine';
+    const impactHz = Math.min(800, pitch * 1.8);
+    osc.frequency.setValueAtTime(impactHz, when);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(0.0001, pitch), when + 0.004);
     osc.frequency.exponentialRampToValueAtTime(
       Math.max(0.0001, pitchEnd),
-      when + pitchDecay,
+      when + Math.max(0.006, pitchDecay),
     );
-    const env = ampEnvelope(ctx, when, amp * 1.1, 0.003, decay);
-    osc.connect(env);
+    const env = ampEnvelope(ctx, when, amp * 1.15, 0.002, decay);
+    if (typeof ctx.createWaveShaper === 'function') {
+      const drive = createSoftClipper(ctx, 1.55);
+      osc.connect(drive);
+      drive.connect(env);
+    } else {
+      osc.connect(env);
+    }
     env.connect(destination);
     osc.start(when);
     osc.stop(when + decay + 0.05);
 
-    // Click: optional 2.4 kHz square burst layered with the body.
-    // Legacy 909/707 used `amp * 0.2` always — we expose `click` 0..1
-    // mapped to `amp * 0..0.5` so 0=clean 808 and 1=harder than legacy
-    // (giving headroom for crunchier kicks). Legacy 909 → click=1.0
-    // hits `amp * 0.5`; legacy 909 had `amp * 0.2`.
+    // Click: band-passed beater impact transient (noise burst + crisp
+    // triangle knock) instead of a raw square beep — sounds like a real
+    // felt/plastic beater hitting the head.
     if (click > 0) {
-      const tick = createOsc(ctx);
-      tick.type = 'square';
-      tick.frequency.value = 2400;
+      const n = createNoise(ctx, 0.025);
+      const bp = createBiquad(ctx);
+      bp.type = 'bandpass';
+      bp.frequency.value = 2200 + click * 1200;
+      bp.Q.value = 1.4;
       const cg = createGain(ctx);
-      cg.gain.setValueAtTime(amp * 0.5 * click, when);
-      cg.gain.exponentialRampToValueAtTime(0.0001, when + 0.01);
-      tick.connect(cg);
+      cg.gain.setValueAtTime(amp * 0.65 * click, when);
+      cg.gain.exponentialRampToValueAtTime(0.0001, when + 0.012);
+      n.connect(bp);
+      bp.connect(cg);
       cg.connect(destination);
-      tick.start(when);
-      tick.stop(when + 0.02);
+      startNoise(n, when, when + 0.018);
+
+      const knock = createOsc(ctx);
+      knock.type = 'triangle';
+      knock.frequency.setValueAtTime(950, when);
+      knock.frequency.exponentialRampToValueAtTime(180, when + 0.009);
+      const kg = createGain(ctx);
+      kg.gain.setValueAtTime(amp * 0.35 * click, when);
+      kg.gain.exponentialRampToValueAtTime(0.0001, when + 0.011);
+      knock.connect(kg);
+      kg.connect(destination);
+      knock.start(when);
+      knock.stop(when + 0.015);
     }
   },
 };

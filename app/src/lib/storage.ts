@@ -122,3 +122,21 @@ export function getMasterVolume(): number {
 export function setMasterVolume(v: number): void {
   try { localStorage.setItem(MASTER_VOLUME_KEY, String(Math.max(0, Math.min(1, v)))); } catch { /* localStorage unavailable */ }
 }
+
+// ── Safe localStorage primitives ─────────────────────────────────────
+// Safari private mode, blocked third-party storage in iframes, and
+// quota-exceeded errors all throw synchronously on localStorage access.
+
+export function readStorage(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function writeStorage(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch { /* localStorage unavailable */ }
+}

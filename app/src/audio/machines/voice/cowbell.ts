@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import type { KnobSpec, ModValues, VoiceCtx, VoiceMachine } from '../types';
 import { knobValue } from '../types';
-import { ampEnvelope, createOsc } from '../_shared/audio';
+import { ampEnvelope, createBiquad, createOsc } from '../_shared/audio';
 
 const KNOBS = [
   { id: 'pitch',  label: 'Pitch',  min: 200,  max: 2000, default: 540, curve: 'exp', unit: 'Hz' },
@@ -61,8 +61,13 @@ export const Cowbell: VoiceMachine<CowbellConfig> = {
     o2.frequency.value = pitch * ratio;
     o2.detune.value = detune;
 
-    const env = ampEnvelope(ctx, when, amp * 0.4, 0.002, decay);
-    o1.connect(env); o2.connect(env);
+    const env = ampEnvelope(ctx, when, amp * 0.52, 0.002, decay);
+    const bp = createBiquad(ctx);
+    bp.type = 'bandpass';
+    bp.frequency.value = Math.min(8000, pitch * 1.45);
+    bp.Q.value = 1.8;
+    o1.connect(bp); o2.connect(bp);
+    bp.connect(env);
     env.connect(destination);
     o1.start(when); o2.start(when);
     o1.stop(when + decay + 0.05); o2.stop(when + decay + 0.05);

@@ -21,6 +21,28 @@
 import type { KitId, Pattern } from '../../patterns/types';
 import type { Channel } from '../../patterns/types-sound';
 
+/** Master FX + dry mix levels shared across modes so switching
+ *  Studio ↔ Practice preserves the user's reverb/delay/dry tuning. */
+export interface MasterMix {
+  dryLevel: number;
+  reverbWet: number;
+  reverbSize: number;
+  reverbDecay: number;
+  delayWet: number;
+  delayTime: number;
+  delayFeedback: number;
+}
+
+export const DEFAULT_MASTER_MIX: MasterMix = {
+  dryLevel: 0.85,
+  reverbWet: 0.5,
+  reverbSize: 1.8,
+  reverbDecay: 2.2,
+  delayWet: 0.15,
+  delayTime: 0.25,
+  delayFeedback: 0.35,
+};
+
 export interface Session {
   // ── Read-only state ──────────────────────────────────────────
   /** Current pattern (with any sticky edits applied). Never null —
@@ -49,6 +71,14 @@ export interface Session {
   readonly bpm: number;
   /** Swing slider value 0..100 (50 = straight, 100 = heavy triplet). */
   readonly swing: number;
+  /** Accent velocity amps (0..100 slider scale). */
+  readonly strong: number;
+  readonly weak: number;
+  /** Master dry/reverb/delay mix levels. */
+  readonly masterMix: MasterMix;
+  /** Per-channel mute/solo state (shared across Practice & Studio). */
+  readonly mutedChannels: ReadonlySet<number>;
+  readonly soloChannel: number | null;
   /** Transport state. */
   readonly playing: boolean;
 
@@ -69,6 +99,12 @@ export interface Session {
   setPattern(updater: (prev: Pattern) => Pattern): void;
   setBpm(b: number): void;
   setSwing(s: number): void;
+  setStrong(s: number): void;
+  setWeak(w: number): void;
+  setMasterMix(patch: Partial<MasterMix>): void;
+  toggleMute(idx: number): void;
+  toggleSolo(idx: number): void;
+  clearMuteSolo(): void;
   /** Replace the entire channels array — used by Sound on bulk
    *  load (e.g., loading a saved sound kit from IDB). */
   setChannels(channels: Channel[]): void;

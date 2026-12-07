@@ -11,14 +11,14 @@
 // loadPattern(p) is the explicit reset: snaps bpm/kit to the pattern's
 // defaults, drops edits. Used by Library's "open here" handoffs.
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ALL_VOICES, trackMeta, type KitId, type Pattern } from '../../patterns/types';
 import type { Channel } from '../../patterns/types-sound';
 import { defaultChannelEffects } from '../../patterns/types-sound';
 import type { SoundEngine } from '../../audio/runtime/sound-engine';
-import { buildKitMachine } from '../../audio/runtime/kit-presets';
+import { buildKitMachine, KIT_COLOR_FX, KIT_REVERB_SEND } from '../../audio/runtime/kit-presets';
 import { parseTimeSigDenom, stepToNaturalBpm } from '../../audio/tempo';
-import type { Session } from './types';
+import { DEFAULT_MASTER_MIX, type MasterMix, type Session } from './types';
 import { SessionContext } from './context';
 
 interface SessionProviderProps {
@@ -52,10 +52,12 @@ const VOICE_LABELS: Record<typeof ALL_VOICES[number], string> = {
  *  name. Used on initial mount, on loadPattern, and on setKit to
  *  re-seed timbre across channels. */
 function channelsForKit(kit: KitId): Channel[] {
+  const reverbSend = KIT_REVERB_SEND[kit] ?? 0.15;
+  const colorFx = KIT_COLOR_FX[kit] ?? { type: 'none' as const };
   return ALL_VOICES.map((voiceId) => ({
     label: VOICE_LABELS[voiceId] ?? voiceId,
     machine: buildKitMachine(kit, voiceId),
-    effects: defaultChannelEffects(),
+    effects: { ...defaultChannelEffects(), reverbSend, colorFx: { ...colorFx } },
   }));
 }
 
@@ -84,8 +86,38 @@ export function SessionProvider({ engine, initialPattern, initialKit, children }
   );
   const [bpm, setBpmState] = useState<number>(() => naturalBpmForPattern(initialPattern));
   const [swing, setSwingState] = useState<number>(50);
+  const [strong, setStrongState] = useState<number>(100);
+  const [weak, setWeakState] = useState<number>(55);
+  const [masterMix, setMasterMixState] = useState<MasterMix>(DEFAULT_MASTER_MIX);
+  const [mutedChannels, setMutedChannels] = useState<ReadonlySet<number>>(() => new Set());
+  const [soloChannel, setSoloChannel] = useState<number | null>(null);
   const [playing, setPlaying] = useState<boolean>(false);
   const dirty = pattern !== origin;
+
+  // Refs mirror latest pattern/channels/mute so mutators can compute next
+  // state + push side effects to the engine OUTSIDE React state updaters.
+  const patternRef = useRef(pattern);
+  useEffect(() => { patternRef.current = pattern; }, [pattern]);
+  const channelsRef = useRef(channels);
+  useEffect(() => { channelsRef.current = channels; }, [channels]);
+  const mutedRef = useRef(mutedChannels);
+  useEffect(() => { mutedRef.current = mutedChannels; }, [mutedChannels]);
+  const soloRef = useRef(soloChannel);
+  useEffect(() => { soloRef.current = soloChannel; }, [soloChannel]);
+
+  // Initial engine seed: ensure the engine's kit, channels, pattern,
+  // and natural BPM match the session from mount.
+  const seededEngineRef = useRef(false);
+  useEffect(() => {
+    if (seededEngineRef.current) return;
+    seededEngineRef.current = true;
+    engine.setKit(kit);
+    engine.setMachines(channels.map((c) => c.machine));
+    channels.forEach((c, i) => engine.applyChannelEffects?.(i, c.effects));
+    engine.loadPattern(pattern, { preserveChannels: true });
+    engine.setNaturalBpm(bpm, parseTimeSigDenom(pattern.timeSig));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot initial seed at provider mount.
+  }, [engine]);
 
   // Push pattern + kit + bpm + swing into the engine on each change.
   // The engine internally compares + re-anchors; cheap when nothing
@@ -95,6 +127,7 @@ export function SessionProvider({ engine, initialPattern, initialKit, children }
   // but DON'T touch bpm/kit; full reset overwrites all three.
 
   const loadPattern = useCallback((next: Pattern) => {
+    patternRef.current = next;
     setPatternState(next);
     setOriginState(next);
     const nextKit = next.defaultKit;
@@ -103,65 +136,75 @@ export function SessionProvider({ engine, initialPattern, initialKit, children }
     // doesn't render 2 empty strips for a 3-voice Practice pattern.
     const fullChannels = channelsForKit(nextKit);
     const nextChannels = fullChannels.slice(0, usedVoiceCount(next));
+    channelsRef.current = nextChannels;
     setChannelsState(nextChannels);
-    setBpmState(naturalBpmForPattern(next));
-    // Engine sync: load pattern first (sets stepUnit/steps), then kit
-    // (re-applies machine presets across channels), then bpm. The
-    // channels-from-kit reset is what setKit does internally on the
-    // engine; ensureStripCount inside the engine grows/shrinks the
-    // strip array to match the trimmed channel list.
+    const nextBpm = naturalBpmForPattern(next);
+    setBpmState(nextBpm);
+    const emptyMute = new Set<number>();
+    mutedRef.current = emptyMute;
+    soloRef.current = null;
+    setMutedChannels(emptyMute);
+    setSoloChannel(null);
+    engine.setMuteMask?.(emptyMute, null);
+    // Engine sync: apply kit + trimmed channels first, then load the
+    // pattern with preserveChannels so the engine keeps the exact
+    // session channels + effects without overwriting them.
     engine.setKit(nextKit);
     engine.setMachines(nextChannels.map((c) => c.machine));
-    engine.loadPattern(next);
+    nextChannels.forEach((c, i) => engine.applyChannelEffects?.(i, c.effects));
+    engine.loadPattern(next, { preserveChannels: true });
     const denom = parseTimeSigDenom(next.timeSig);
-    engine.setNaturalBpm(naturalBpmForPattern(next), denom);
+    engine.setNaturalBpm(nextBpm, denom);
   }, [engine]);
 
   const setKit = useCallback((k: KitId) => {
     setKitState(k);
-    setChannelsState(channelsForKit(k));
+    const nextChannels = channelsForKit(k);
+    channelsRef.current = nextChannels;
+    setChannelsState(nextChannels);
     engine.setKit(k);
+    engine.setMachines(nextChannels.map((c) => c.machine));
+    nextChannels.forEach((c, i) => engine.applyChannelEffects?.(i, c.effects));
   }, [engine]);
 
   const setChannels = useCallback((next: Channel[]) => {
+    channelsRef.current = next;
     setChannelsState(next);
     // Push every channel's machine + effects to the engine so the
     // audio graph matches the React state. setMachines also calls
     // ensureStripCount internally so a length change works.
     engine.setMachines(next.map((c) => c.machine));
-    next.forEach((c, i) => engine.applyChannelEffects(i, c.effects));
+    next.forEach((c, i) => engine.applyChannelEffects?.(i, c.effects));
   }, [engine]);
 
   const setChannel = useCallback((idx: number, updater: (prev: Channel) => Channel) => {
-    setChannelsState((prev) => {
-      const next = prev.slice();
-      const cur = prev[idx];
-      if (!cur) return prev;
-      const updated = updater(cur);
-      next[idx] = updated;
-      // Push the per-channel changes to the engine. machine and
-      // effects update independently — we always push both for
-      // simplicity (cheap; the engine's adapter layer dedupes).
-      engine.applyChannelMachine(idx, updated.machine);
-      engine.applyChannelEffects(idx, updated.effects);
-      return next;
-    });
+    const prev = channelsRef.current;
+    const cur = prev[idx];
+    if (!cur) return;
+    const updated = updater(cur);
+    const next = prev.slice();
+    next[idx] = updated;
+    channelsRef.current = next;
+    setChannelsState(next);
+    // Push per-channel changes outside the state updater so React 19
+    // StrictMode doesn't double-apply side effects.
+    engine.applyChannelMachine?.(idx, updated.machine);
+    engine.applyChannelEffects?.(idx, updated.effects);
   }, [engine]);
 
   const setPattern = useCallback((updater: (prev: Pattern) => Pattern) => {
-    setPatternState((prev) => {
-      const next = updater(prev);
-      // Push to engine — same denom/timesig, just edited tracks.
-      engine.loadPattern(next);
-      return next;
-    });
+    const next = updater(patternRef.current);
+    patternRef.current = next;
+    setPatternState(next);
+    // Preserve custom channel machines & effects on sticky pattern edits!
+    engine.loadPattern(next, { preserveChannels: true });
   }, [engine]);
 
   const setBpm = useCallback((b: number) => {
     setBpmState(b);
-    const denom = parseTimeSigDenom(pattern.timeSig);
+    const denom = parseTimeSigDenom(patternRef.current.timeSig);
     engine.setNaturalBpm(b, denom);
-  }, [engine, pattern.timeSig]);
+  }, [engine]);
 
   const setSwing = useCallback((s: number) => {
     setSwingState(s);
@@ -170,6 +213,43 @@ export function SessionProvider({ engine, initialPattern, initialKit, children }
     // changed it).
     const v = 0.5 + ((s - 50) / 100) * 0.34;
     engine.setSwing(v);
+  }, [engine]);
+
+  const setStrong = useCallback((s: number) => {
+    setStrongState(s);
+  }, []);
+
+  const setWeak = useCallback((w: number) => {
+    setWeakState(w);
+  }, []);
+
+  const setMasterMix = useCallback((patch: Partial<MasterMix>) => {
+    setMasterMixState((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const toggleMute = useCallback((idx: number) => {
+    const next = new Set(mutedRef.current);
+    if (next.has(idx)) next.delete(idx);
+    else next.add(idx);
+    mutedRef.current = next;
+    setMutedChannels(next);
+    engine.setMuteMask?.(next, soloRef.current);
+  }, [engine]);
+
+  const toggleSolo = useCallback((idx: number) => {
+    const next = soloRef.current === idx ? null : idx;
+    soloRef.current = next;
+    setSoloChannel(next);
+    engine.setMuteMask?.(mutedRef.current, next);
+  }, [engine]);
+
+  const clearMuteSolo = useCallback(() => {
+    const empty = new Set<number>();
+    mutedRef.current = empty;
+    soloRef.current = null;
+    setMutedChannels(empty);
+    setSoloChannel(null);
+    engine.setMuteMask?.(empty, null);
   }, [engine]);
 
   const start = useCallback((opts: { countInBars?: number } = {}) => {
@@ -183,14 +263,18 @@ export function SessionProvider({ engine, initialPattern, initialKit, children }
   }, [engine]);
 
   const session: Session = useMemo(() => ({
-    pattern, origin, dirty, kit, channels, bpm, swing, playing,
+    pattern, origin, dirty, kit, channels, bpm, swing, strong, weak, masterMix,
+    mutedChannels, soloChannel, playing,
     loadPattern, setKit, setChannels, setChannel,
-    setPattern, setBpm, setSwing,
+    setPattern, setBpm, setSwing, setStrong, setWeak, setMasterMix,
+    toggleMute, toggleSolo, clearMuteSolo,
     start, stop,
   }), [
-    pattern, origin, dirty, kit, channels, bpm, swing, playing,
+    pattern, origin, dirty, kit, channels, bpm, swing, strong, weak, masterMix,
+    mutedChannels, soloChannel, playing,
     loadPattern, setKit, setChannels, setChannel,
-    setPattern, setBpm, setSwing, start, stop,
+    setPattern, setBpm, setSwing, setStrong, setWeak, setMasterMix,
+    toggleMute, toggleSolo, clearMuteSolo, start, stop,
   ]);
 
   return (

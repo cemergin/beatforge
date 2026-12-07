@@ -32,6 +32,15 @@ export default defineConfig(({ command }) => ({
               expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
             },
           },
+          {
+            urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/gh\/tidalcycles\/Dirt-Samples@master\/.*\.wav$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'beatforge-dirt-samples-v1',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 365 },
+            },
+          },
         ],
       },
       includeAssets: ['icons/icon.svg', 'manifest.webmanifest'],

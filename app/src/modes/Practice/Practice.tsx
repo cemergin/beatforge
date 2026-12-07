@@ -3,7 +3,7 @@ import type { SoundEngine } from '../../audio/runtime/sound-engine';
 import { parseTimeSigDenom, stepToNaturalBpm } from '../../audio/tempo';
 import { useMetronome } from '../../audio/useMetronome';
 import { useSession } from '../../modules/session';
-import type { KitId, Pattern, Velocity, VoiceId } from '../../patterns/types';
+import type { KitId, Pattern, StepUnit, Velocity, VoiceId } from '../../patterns/types';
 import { trackMeta } from '../../patterns/types';
 import { PATTERNS, patternById } from '../../patterns/seed';
 import {
@@ -13,14 +13,14 @@ import {
   getRecent,
   isHighlighted,
   pushRecent,
+  readStorage,
   setKitOverride,
   toggleHighlight,
+  writeStorage,
 } from '../../lib/storage';
 import { BeatDots } from '../../components/BeatDots';
 import { Disclosure } from '../../components/Disclosure';
-import { CircularGrid } from '../../components/CircularGrid';
-import { LinearGrid } from '../../components/LinearGrid';
-import { PillGrid } from '../../components/PillGrid';
+import { PatternStage, type GridView, type PatternStageRow } from '../../components/PatternStage';
 import { BpmHero } from '../../components/metronome/BpmHero';
 import { PlayVolume } from '../../components/metronome/PlayVolume';
 import { CountInPanel } from '../../components/metronome/CountInPanel';
@@ -30,10 +30,16 @@ import { KitPanel } from '../../components/metronome/KitPanel';
 import { Trainer } from './Trainer';
 import { useT } from '../../i18n';
 import { listSoundPatterns, listSoundKits } from '../../lib/db';
-import { loadStudioPattern, buildUserPatternView } from '../../modules/pattern-store';
+import {
+  loadStudioPattern,
+  saveStudioPattern,
+  buildUserPatternView,
+  defaultMetadata,
+} from '../../modules/pattern-store';
+import { kebabId, sequenceFromPattern, shortFor } from '../Sound/studioHelpers';
+import { downloadUserBackup, importUserBackupFile } from '../../lib/backup';
 import type { SoundPattern, SoundKit } from '../../patterns/types-sound';
-
-type View = 'circular' | 'linear' | 'pill';
+import type { SoundStep } from '../../audio/runtime/sound-engine';
 
 function swingDefaultToSlider(s: number | undefined): number {
   if (s === undefined) return 50;
@@ -65,16 +71,17 @@ interface Props {
   engine: SoundEngine;
   patternId: string;
   onPatternChange: (id: string) => void;
-  /** When a user clicks one of their saved soundPatterns from the
-   *  sidebar, route them to the Sound tab with that pattern preloaded.
-   *  App.tsx wires this to setTab('sound') + setInitialSoundPatternId. */
+  /** Hop to Studio with current pattern + sounds still live. */
+  onOpenStudio?: () => void;
+  /** Jump to Library to explore & pull in new rhythms. */
+  onOpenLibrary?: () => void;
   /** Reserved — Practice's saved-pattern click used to route to the
    *  Sound page; now we load in place via session.loadPattern.
    *  Prop kept on the API so App.tsx still compiles, but unused here. */
   onOpenSoundPattern?: (id: string) => void;
 }
 
-export function Practice({ engine, patternId, onPatternChange }: Props) {
+export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onOpenLibrary }: Props) {
   const t = useT();
   const setPatternId = onPatternChange;
   const session = useSession();
@@ -91,7 +98,7 @@ export function Practice({ engine, patternId, onPatternChange }: Props) {
   // seedPattern. The user-visible "↺" chip flips on identity change.
   const hasEdits = pattern !== seedPattern && pattern.id === seedPattern.id;
 
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(() => engine.running);
   const [cursors, setCursors] = useState<Record<string, number>>({});
   const denom = parseTimeSigDenom(pattern.timeSig);
 
@@ -132,31 +139,37 @@ export function Practice({ engine, patternId, onPatternChange }: Props) {
   );
   const activeKit: KitId = kitOverride ?? pattern.defaultKit;
 
-  const [view, setView] = useState<View>(
-    () => (localStorage.getItem('bf_view') as View) || 'circular',
+  const [view, setView] = useState<GridView>(
+    () => (readStorage('bf_view') as GridView) || 'circular',
   );
   const [grouping, setGrouping] = useState<number[]>(pattern.grouping);
   const [focus, setFocus] = useState<FocusMode>(
-    () => ((localStorage.getItem('bf_focus') as FocusMode) || 'groove'),
+    () => ((readStorage('bf_focus') as FocusMode) || 'groove'),
   );
-  useEffect(() => { localStorage.setItem('bf_focus', focus); }, [focus]);
+  useEffect(() => { writeStorage('bf_focus', focus); }, [focus]);
 
   const [highlights, setHighlights] = useState<string[]>(() => getHighlights());
   const [recent, setRecent] = useState<string[]>(() => getRecent());
   const [shareToast, setShareToast] = useState<string | null>(null);
-  const [patternQuery, setPatternQuery] = useState('');
-  const filteredPatterns = useMemo(() => {
-    const q = patternQuery.trim().toLowerCase();
-    if (!q) return PATTERNS;
-    return PATTERNS.filter((p) =>
-      p.name.toLowerCase().includes(q)
-      || p.tradition.toLowerCase().includes(q)
-      || p.region.toLowerCase().includes(q)
-      || p.timeSig.toLowerCase().includes(q)
-      || (p.country?.toLowerCase().includes(q) ?? false)
-      || p.tags.some((t) => t.toLowerCase().includes(q)),
-    );
-  }, [patternQuery]);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [saveName, setSaveName] = useState('');
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
+  const [practiceSeconds, setPracticeSeconds] = useState(0);
+
+  // Elapsed practice timer — ticks once per second while playing.
+  useEffect(() => {
+    if (!playing) return;
+    const id = window.setInterval(() => {
+      setPracticeSeconds((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [playing]);
+
+  const defaultNaturalBpm = useMemo(
+    () => stepToNaturalBpm(seedPattern.bpm.default, seedPattern.stepUnit, parseTimeSigDenom(seedPattern.timeSig)),
+    [seedPattern],
+  );
 
   // Which saved ensemble (SoundKit) is currently applied — used to
   // mark the corresponding row as selected. Cleared on pattern
@@ -233,7 +246,7 @@ export function Practice({ engine, patternId, onPatternChange }: Props) {
     setKitOverrideState(getKitOverride(seedPattern.id));
     setActiveEnsembleId(null);
     resetTaps();
-    localStorage.setItem('bf_pattern', seedPattern.id);
+    writeStorage('bf_pattern', seedPattern.id);
     setTrainerBar(0);
     setRecent(pushRecent(seedPattern.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -255,18 +268,7 @@ export function Practice({ engine, patternId, onPatternChange }: Props) {
     const focusChanged = prevFocusRef.current !== focus;
     prevFocusRef.current = focus;
     const base = focus === 'click' ? buildClickSkeleton(pattern) : pattern;
-    engine.loadPattern({ ...base, grouping });
-    // engine.loadPattern rebuilds machines from this._kit (kit defaults)
-    // and resets each channel's level/pan/sends. That wipes any timbre
-    // customizations the user made in Studio/Sound — the ensemble they
-    // picked, per-channel knob tweaks, saved SoundKit selection. Re-
-    // apply session.channels (the source of truth) right after so a
-    // tab switch back to Practice keeps the sounds intact.
-    const channels = sessionRef.current.channels;
-    if (channels.length > 0) {
-      engine.setMachines(channels.map((c) => c.machine));
-      channels.forEach((c, i) => engine.applyChannelEffects(i, c.effects));
-    }
+    engine.loadPattern({ ...base, grouping }, { preserveChannels: true });
     // Force every channel back to step 0 of the next bar so they
     // start together after the swap (otherwise rows whose length
     // didn't change keep playing at their current phase).
@@ -287,7 +289,7 @@ export function Practice({ engine, patternId, onPatternChange }: Props) {
     }
     sessionRef.current.setKit(activeKit);
   }, [activeKit]);
-  useEffect(() => { localStorage.setItem('bf_view', view); }, [view]);
+  useEffect(() => { writeStorage('bf_view', view); }, [view]);
 
   const toggle = useCallback(async () => {
     try {
@@ -338,9 +340,17 @@ export function Practice({ engine, patternId, onPatternChange }: Props) {
   // T for tap-tempo, S for toggle star.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (
+        target.tagName === 'INPUT'
+        || target.tagName === 'TEXTAREA'
+        || target.tagName === 'SELECT'
+        || target.isContentEditable
+      )) return;
       if (e.code === 'Space') {
+        // Don't hijack Space when focused on a button or link so keyboard
+        // users can still activate focused controls normally.
+        if (target && (target.tagName === 'BUTTON' || target.tagName === 'A')) return;
         e.preventDefault();
         toggle();
         return;
@@ -363,18 +373,37 @@ export function Practice({ engine, patternId, onPatternChange }: Props) {
         setBpm((b) => Math.min(400, b + trainerCfg.step));
         return;
       }
-      if (e.key >= '1' && e.key <= '9') {
+      if (e.key === 'ArrowUp' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        const delta = e.shiftKey ? 10 : 1;
+        setBpm((b) => Math.min(400, b + delta));
+        return;
+      }
+      if (e.key === 'ArrowDown' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        const delta = e.shiftKey ? 10 : 1;
+        setBpm((b) => Math.max(30, b - delta));
+        return;
+      }
+      if (e.key >= '1' && e.key <= '9' && !e.metaKey && !e.ctrlKey && !e.altKey) {
         const idx = Number(e.key) - 1;
         const hl = getHighlights();
         if (hl[idx]) { setPatternId(hl[idx]); }
       }
-      if (e.key.toLowerCase() === 's' && !e.metaKey && !e.ctrlKey) {
+      if (e.key.toLowerCase() === 's' && !e.metaKey && !e.ctrlKey && !e.altKey) {
         setHighlights(toggleHighlight(patternId));
+      }
+      if (e.key === '?' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
+      }
+      if (e.key === 'Escape' && shortcutsOpen) {
+        setShortcutsOpen(false);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [toggle, patternId, handleTap, setPatternId, setBpm, trainerCfg.step]);
+  }, [toggle, patternId, handleTap, setPatternId, setBpm, trainerCfg.step, shortcutsOpen]);
 
   const curStep = useMemo(() => {
     const firstTrack = Object.keys(pattern.tracks)[0];
@@ -385,29 +414,8 @@ export function Practice({ engine, patternId, onPatternChange }: Props) {
     return cursors[firstTrack] ?? -1;
   }, [cursors, pattern]);
 
-  const groupingOptions = useMemo(() => {
-    const canon = pattern.grouping;
-    // Cap enumeration early — a grouping of length 8+ has 40k+ perms
-    // and would freeze the tab. The UI only shows 6 options anyway.
-    const MAX_RESULTS = 6;
-    const out = new Set<string>();
-    const permute = (a: number[], m: number[] = []): boolean => {
-      if (out.size >= MAX_RESULTS) return true;
-      if (a.length === 0) { out.add(m.join(',')); return out.size >= MAX_RESULTS; }
-      for (let i = 0; i < a.length; i++) {
-        const cur = [...a];
-        const nx = cur.splice(i, 1);
-        if (permute(cur, m.concat(nx))) return true;
-      }
-      return false;
-    };
-    permute(canon);
-    return [...out].map((s) => s.split(',').map(Number));
-  }, [pattern]);
-
   // Toggle a single cell — pushes the new pattern through the session
-  // so Studio + Sound see the same edits. Never mutates the seed
-  // pattern object (Library previews + the reset path read it).
+  // so Studio sees the same edits. Never mutates the seed pattern object.
   const toggleStep = useCallback((tr: VoiceId, s: number) => {
     session.setPattern((prev) => {
       const current = prev.tracks[tr];
@@ -420,48 +428,100 @@ export function Practice({ engine, patternId, onPatternChange }: Props) {
     });
   }, [session]);
 
-  // CircularGrid expects positional rows now (refactored to be
-  // engine-agnostic so Sound + Practice + Studio can all drive it).
-  // Construct rows from the voice-keyed Pattern at this seam; the
-  // ordering is whatever Object.keys returns, which matches what the
-  // original component iterated.
-  const trackList = Object.keys(pattern.tracks) as Array<keyof typeof pattern.tracks>;
-  const circRows = trackList.map((tr) => {
+  // Build unified PatternStage rows so Practice and Studio display the
+  // exact same channel names, cells, and playhead cursors.
+  const trackList = Object.keys(pattern.tracks) as VoiceId[];
+  const stageRows: PatternStageRow[] = trackList.map((tr, i) => {
     const td = pattern.tracks[tr]!;
     const meta = trackMeta(td, pattern.steps);
+    const label = session.channels[i]?.label || String(tr);
     return {
-      label: String(tr),
-      cells: meta.pattern.slice() as number[],
+      label,
+      short: shortFor(label),
+      steps: meta.pattern.slice() as SoundStep[],
       cursor: cursors[tr] ?? -1,
     };
   });
 
-  const grid = {
-    circular: (
-      <CircularGrid
-        stepsPerBar={pattern.steps}
-        grouping={grouping}
-        rows={circRows}
-        size={440}
-        onToggle={(rowIdx, stepIdx) => {
-          const tr = trackList[rowIdx];
-          if (tr) toggleStep(tr, stepIdx);
-        }}
-      />
-    ),
-    linear: <LinearGrid pattern={{ ...pattern, grouping }} cursors={cursors} onToggle={toggleStep} />,
-    pill: (
-      <PillGrid
-        stepsPerBar={pattern.steps}
-        grouping={grouping}
-        rows={circRows}
-        onToggle={(rowIdx, stepIdx) => {
-          const tr = trackList[rowIdx];
-          if (tr) toggleStep(tr, stepIdx);
-        }}
-      />
-    ),
-  }[view];
+  // Live meter change in Practice — switches time signature, step count,
+  // subdivision, and grouping in place while resizing existing tracks and
+  // preserving custom channel sounds.
+  const handleSelectMeter = useCallback((next: {
+    timeSig: string; steps: number; stepUnit: StepUnit; grouping: number[];
+  }) => {
+    setGrouping(next.grouping);
+    session.setPattern((prev) => {
+      const nextTracks: Pattern['tracks'] = {};
+      for (const [voice, td] of Object.entries(prev.tracks) as Array<[VoiceId, Pattern['tracks'][VoiceId]]>) {
+        if (!td) continue;
+        const meta = trackMeta(td, prev.steps);
+        const cur = meta.pattern;
+        const resized: Velocity[] = cur.length >= next.steps
+          ? cur.slice(0, next.steps) as Velocity[]
+          : [...cur, ...Array<Velocity>(next.steps - cur.length).fill(0)];
+        nextTracks[voice] = resized;
+      }
+      return {
+        ...prev,
+        timeSig: next.timeSig,
+        steps: next.steps,
+        stepUnit: next.stepUnit,
+        grouping: next.grouping.slice(),
+        tracks: nextTracks,
+      };
+    });
+  }, [session]);
+
+  // Save current Practice rhythm (beat + meter + tempo + active sounds)
+  // straight into local IndexedDB so it appears in My Rhythms & Library.
+  const handleSavePractice = useCallback(async () => {
+    const trimmed = saveName.trim() || `${pattern.name} (${pattern.timeSig})`;
+    const now = Date.now();
+    const id = kebabId(trimmed);
+    const quarterBpm = Math.round((bpm * 4) / Math.max(1, denom));
+    const seq = sequenceFromPattern({ ...pattern, grouping }, session.channels.length);
+    const { reverbWet, reverbSize, reverbDecay, delayWet, delayTime, delayFeedback } = session.masterMix;
+    try {
+      await saveStudioPattern({
+        id,
+        name: trimmed,
+        bpm: quarterBpm,
+        grouping: grouping.slice(),
+        stepUnit: pattern.stepUnit,
+        sequence: seq,
+        channels: session.channels.map((c) => ({
+          label: c.label,
+          machine: { ...c.machine },
+          effects: { ...c.effects, colorFx: { ...c.effects.colorFx } },
+        })),
+        countInBars,
+        swing: 0.5 + ((swing - 50) / 100) * 0.34,
+        strongAmp: strong / 100,
+        weakAmp: weak / 100,
+        reverbWet,
+        reverbSize,
+        reverbDecay,
+        delayWet,
+        delayTime,
+        delayFeedback,
+        createdAt: now,
+        updatedAt: now,
+        ...defaultMetadata(),
+        region: pattern.region,
+        genre: pattern.genre,
+        defaultKit: activeKit,
+        swingable: pattern.swingable ?? false,
+      });
+      const list = await listSoundPatterns();
+      setSavedSoundPatterns(list);
+      setSaveOpen(false);
+      setShareToast(`Saved "${trimmed}"`);
+      window.setTimeout(() => setShareToast(null), 1800);
+    } catch {
+      setShareToast('Save failed');
+      window.setTimeout(() => setShareToast(null), 1800);
+    }
+  }, [saveName, pattern, grouping, bpm, denom, session, countInBars, swing, strong, weak, activeKit]);
 
   const starred = isHighlighted(patternId);
   const starToggle = () => setHighlights(toggleHighlight(patternId));
@@ -551,6 +611,18 @@ export function Practice({ engine, patternId, onPatternChange }: Props) {
             <div className="bf-pattern-head-actions">
               <button
                 className="bf-share-btn"
+                onClick={() => {
+                  setSaveName(session.dirty ? `${pattern.name} (${pattern.timeSig})` : pattern.name);
+                  setSaveOpen((v) => !v);
+                }}
+                title="Save rhythm to My Rhythms"
+                aria-label="Save rhythm"
+                type="button"
+              >
+                ↓
+              </button>
+              <button
+                className="bf-share-btn"
                 onClick={shareCurrent}
                 title={t('practice.share_title')}
                 aria-label={t('practice.share_pattern')}
@@ -573,7 +645,35 @@ export function Practice({ engine, patternId, onPatternChange }: Props) {
             <span className="bf-meta-badge">{pattern.timeSig}</span>
             <span className="bf-meta-badge alt">{grouping.join('+')}</span>
             {pattern.poly && <span className="bf-meta-badge alt">poly</span>}
+            {onOpenStudio && (
+              <button
+                type="button"
+                className="bf-handoff-inline"
+                onClick={onOpenStudio}
+                title="Open current pattern & sounds in Studio (keeps playing)"
+              >
+                Studio →
+              </button>
+            )}
           </div>
+          {saveOpen && (
+            <form
+              className="bf-save-inline"
+              onSubmit={(e) => { e.preventDefault(); void handleSavePractice(); }}
+            >
+              <input
+                type="text"
+                className="bf-save-inline-input"
+                value={saveName}
+                onChange={(e) => setSaveName(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Escape') setSaveOpen(false); }}
+                placeholder="Rhythm name…"
+                aria-label="Rhythm name"
+                autoFocus
+              />
+              <button type="submit" className="bf-save-inline-btn">Save</button>
+            </form>
+          )}
           {shareToast && <div className="bf-share-toast">{shareToast}</div>}
         </div>
 
@@ -584,6 +684,7 @@ export function Practice({ engine, patternId, onPatternChange }: Props) {
           tapArmed={tapTimes.length > 0}
           countingIn={countingIn}
           timeSig={pattern.timeSig}
+          baseBpm={defaultNaturalBpm}
         >
           <BeatDots grouping={grouping} currentStep={curStep} size={12} />
         </BpmHero>
@@ -628,17 +729,18 @@ export function Practice({ engine, patternId, onPatternChange }: Props) {
           </Disclosure>
         )}
 
-        {savedSoundPatterns.length > 0 && (
-          <Disclosure
-            className="bf-panel bf-pattern-list-panel"
-            summaryClassName="bf-panel-head"
-            summary={
-              <>
-                <span>{t('practice.local_patterns')}</span>
-                <span className="bf-pattern-list-count">{savedSoundPatterns.length}</span>
-              </>
-            }
-          >
+        <Disclosure
+          className="bf-panel bf-pattern-list-panel"
+          summaryClassName="bf-panel-head"
+          open={savedSoundPatterns.length > 0}
+          summary={
+            <>
+              <span>{t('practice.local_patterns')}</span>
+              <span className="bf-pattern-list-count">{savedSoundPatterns.length}</span>
+            </>
+          }
+        >
+          {savedSoundPatterns.length > 0 ? (
             <div className="bf-pattern-list">
               {savedSoundPatterns.map((sp) => {
                 const isActive = pattern.id === sp.id;
@@ -647,23 +749,13 @@ export function Practice({ engine, patternId, onPatternChange }: Props) {
                     key={sp.id}
                     className={`bf-pattern-row ${isActive ? 'on' : ''}`}
                     onClick={async () => {
-                      // Pull the StudioPattern (sound design + metadata)
-                      // via the facade so region / genre / tags / story
-                      // / defaultKit ride along instead of getting
-                      // synthesized as 'electronic-western / popular'.
                       const studio = await loadStudioPattern(sp.id);
                       if (!studio) return;
-                      // buildUserPatternView yields a UserPattern (which
-                      // extends Pattern with the metadata fields), so
-                      // session.loadPattern carries everything Practice
-                      // and the about-this-rhythm panel read.
                       const p = buildUserPatternView(studio);
                       session.loadPattern(p);
                       session.setChannels(sp.channels);
-                      // session.bpm is natural; saved sp.bpm is
-                      // quarter — convert via denom.
-                      const denom = parseTimeSigDenom(p.timeSig);
-                      session.setBpm(Math.round(sp.bpm * denom / 4));
+                      const d = parseTimeSigDenom(p.timeSig);
+                      session.setBpm(Math.round(sp.bpm * d / 4));
                     }}
                     title={`Load — ${sp.bpm} BPM, ${sp.grouping.join('+')}`}
                   >
@@ -673,90 +765,128 @@ export function Practice({ engine, patternId, onPatternChange }: Props) {
                 );
               })}
             </div>
-          </Disclosure>
-        )}
-
-        <Disclosure
-          className="bf-panel bf-pattern-list-panel"
-          summaryClassName="bf-panel-head"
-          summary={
-            <>
-              <span>{t('practice.patterns_title')}</span>
-              <span className="bf-pattern-list-count">
-                {patternQuery ? `${filteredPatterns.length}/${PATTERNS.length}` : PATTERNS.length}
-              </span>
-            </>
-          }
-        >
-          <input
-            className="bf-pattern-search"
-            type="search"
-            value={patternQuery}
-            onChange={(e) => setPatternQuery(e.target.value)}
-            placeholder={t('practice.pattern_search')}
-            aria-label={t('practice.search_label')}
-          />
-          <div className="bf-pattern-list">
-            {filteredPatterns.length === 0 && (
-              <div className="bf-pattern-empty">{t('practice.no_matches')}</div>
-            )}
-            {filteredPatterns.map((p) => (
-              <button
-                key={p.id}
-                className={`bf-pattern-row ${p.id === patternId ? 'on' : ''}`}
-                onClick={() => setPatternId(p.id)}
-              >
-                <span className="bf-pattern-row-name">{p.name}</span>
-                <span className="bf-pattern-row-sig">{p.timeSig}</span>
-              </button>
-            ))}
+          ) : (
+            <div className="bf-pattern-empty">
+              Save a rhythm with ↓ above, or import a backup below.
+            </div>
+          )}
+          <div className="bf-backup-bar">
+            <button
+              type="button"
+              className="bf-backup-btn"
+              disabled={savedSoundPatterns.length === 0 && savedSoundKits.length === 0}
+              onClick={async () => {
+                try {
+                  const res = await downloadUserBackup();
+                  setShareToast(`Exported ${res.patterns} rhythms · ${res.ensembles} ensembles`);
+                } catch {
+                  setShareToast('Export failed');
+                }
+                window.setTimeout(() => setShareToast(null), 2200);
+              }}
+              title="Download all saved rhythms & ensembles as JSON"
+            >
+              ⤓ Export
+            </button>
+            <button
+              type="button"
+              className="bf-backup-btn"
+              onClick={() => importInputRef.current?.click()}
+              title="Import rhythms & ensembles from a JSON backup"
+            >
+              ⤒ Import
+            </button>
+            <input
+              ref={importInputRef}
+              type="file"
+              accept="application/json,.json"
+              style={{ display: 'none' }}
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (!file) return;
+                try {
+                  const res = await importUserBackupFile(file);
+                  const [pats, kits] = await Promise.all([listSoundPatterns(), listSoundKits()]);
+                  setSavedSoundPatterns(pats);
+                  setSavedSoundKits(kits);
+                  setShareToast(`Imported ${res.patterns} rhythms · ${res.ensembles} ensembles`);
+                } catch {
+                  setShareToast('Invalid backup file');
+                }
+                window.setTimeout(() => setShareToast(null), 2200);
+              }}
+            />
           </div>
         </Disclosure>
+
+        {onOpenLibrary && (
+          <button
+            type="button"
+            className="bf-library-launcher"
+            onClick={onOpenLibrary}
+          >
+            <span>Explore {PATTERNS.length} rhythms in Library</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        )}
       </aside>
 
       <section className={`bf-grid-wrap ${countingIn ? 'counting-in' : ''}`}>
-        <div className="bf-grid-head">
-          <div className="bf-view-switch">
-            {(['circular', 'linear', 'pill'] as View[]).map((v) => (
+        <PatternStage
+          timeSig={pattern.timeSig}
+          stepsPerBar={pattern.steps}
+          stepUnit={pattern.stepUnit}
+          grouping={grouping}
+          rows={stageRows}
+          headCursor={curStep}
+          view={view}
+          onViewChange={setView}
+          onSelectMeter={handleSelectMeter}
+          onGroupingChange={setGrouping}
+          onToggleCell={(rowIdx, stepIdx) => {
+            const tr = trackList[rowIdx];
+            if (tr) toggleStep(tr, stepIdx);
+          }}
+          mutedChannels={session.mutedChannels}
+          soloChannel={session.soloChannel}
+          onToggleMute={session.toggleMute}
+          onToggleSolo={session.toggleSolo}
+          onClearMuteSolo={session.clearMuteSolo}
+          poly={pattern.poly}
+          footerActions={
+            <div className="bf-grid-foot-actions">
               <button
-                key={v}
-                className={`bf-view-btn ${view === v ? 'on' : ''}`}
-                onClick={() => setView(v)}
+                type="button"
+                className={`bf-practice-timer ${playing ? 'live' : ''}`}
+                onClick={() => setPracticeSeconds(0)}
+                title="Practice session timer — click to reset"
+                aria-label="Practice session timer, click to reset"
               >
-                {v}
+                {`${String(Math.floor(practiceSeconds / 60)).padStart(2, '0')}:${String(practiceSeconds % 60).padStart(2, '0')}`}
               </button>
-            ))}
-          </div>
-          <div className="bf-grouping-switch">
-            <span className="bf-mini-label">{t('meter.grouping')}</span>
-            {groupingOptions.map((g, i) => (
               <button
-                key={i}
-                className={`bf-group-btn ${g.join('+') === grouping.join('+') ? 'on' : ''}`}
-                onClick={() => setGrouping(g)}
+                type="button"
+                className="bf-shortcuts-trigger"
+                onClick={() => setShortcutsOpen(true)}
+                title="Keyboard shortcuts (?)"
+                aria-label="Keyboard shortcuts"
               >
-                {g.join('+')}
+                ?
               </button>
-            ))}
-          </div>
-        </div>
-        <div className="bf-grid-stage">{grid}</div>
-        <div className="bf-grid-foot">
-          <div className="bf-mini-label">
-            {pattern.steps} steps · {pattern.stepUnit === 2 ? 'halves' : pattern.stepUnit === 8 ? 'eighths' : pattern.stepUnit === 16 ? 'sixteenths' : 'quarters'}
-            {pattern.poly && ' · polyrhythm'}
-          </div>
-          {hasEdits && (
-            <button
-              type="button"
-              className="bf-reset-edits"
-              onClick={() => session.loadPattern(seedPattern)}
-              title={t('practice.reset_title')}
-            >
-              {t('practice.reset_button')}
-            </button>
-          )}
-        </div>
+              {hasEdits && (
+                <button
+                  type="button"
+                  className="bf-reset-edits"
+                  onClick={() => session.loadPattern(seedPattern)}
+                  title={t('practice.reset_title')}
+                >
+                  {t('practice.reset_button')}
+                </button>
+              )}
+            </div>
+          }
+        />
       </section>
 
       <aside className="bf-right">
@@ -813,15 +943,55 @@ export function Practice({ engine, patternId, onPatternChange }: Props) {
 
         <CountInPanel countInBars={countInBars} setCountInBars={setCountInBars} />
 
-        <AccentsPanel
-          strong={strong}
-          setStrong={setStrong}
-          weak={weak}
-          setWeak={setWeak}
-        />
-
         {pattern.swingable && <SwingPanel swing={swing} setSwing={setSwing} />}
+
+        <Disclosure
+          className="bf-panel bf-fine-tune-disclosure"
+          summaryClassName="bf-panel-head"
+          summary={<span>{t('accents.title')}</span>}
+        >
+          <AccentsPanel
+            strong={strong}
+            setStrong={setStrong}
+            weak={weak}
+            setWeak={setWeak}
+          />
+        </Disclosure>
       </aside>
+
+      {shortcutsOpen && (
+        <div
+          className="bf-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bf-shortcuts-title"
+          onClick={(e) => { if (e.target === e.currentTarget) setShortcutsOpen(false); }}
+        >
+          <div className="bf-modal-card bf-shortcuts-card">
+            <div className="bf-shortcuts-head">
+              <h2 id="bf-shortcuts-title" className="bf-modal-title">Keyboard shortcuts</h2>
+              <button
+                type="button"
+                className="bf-modal-close"
+                onClick={() => setShortcutsOpen(false)}
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+            <dl className="bf-shortcuts-list">
+              <div><dt><kbd>Space</kbd></dt><dd>Play / Stop</dd></div>
+              <div><dt><kbd>T</kbd></dt><dd>Tap tempo</dd></div>
+              <div><dt><kbd>↑</kbd> / <kbd>↓</kbd></dt><dd>±1 BPM</dd></div>
+              <div><dt><kbd>Shift</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd></dt><dd>±10 BPM</dd></div>
+              <div><dt><kbd>[</kbd> / <kbd>]</kbd></dt><dd>Step BPM by trainer increment</dd></div>
+              <div><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Load starred rhythm</dd></div>
+              <div><dt><kbd>S</kbd></dt><dd>Star / unstar current rhythm</dd></div>
+              <div><dt><kbd>?</kbd></dt><dd>Toggle this shortcuts guide</dd></div>
+            </dl>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

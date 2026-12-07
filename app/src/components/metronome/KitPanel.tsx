@@ -1,5 +1,5 @@
 import { useT } from '../../i18n';
-import { ALL_KITS, type KitId } from '../../patterns/types';
+import { KIT_GROUPS, KIT_LABELS, KIT_TITLES, type KitId } from '../../patterns/types';
 import type { SoundKit } from '../../patterns/types-sound';
 
 interface Props {
@@ -31,25 +31,31 @@ export function KitPanel({
           <button
             className="bf-kit-reset"
             onClick={onReset}
-            title={t('kit.reset_title', { name: resetTo })}
+            title={t('kit.reset_title', { name: KIT_LABELS[resetTo] })}
             type="button"
           >
-            {t('kit.reset_button', { name: resetTo })}
+            {t('kit.reset_button', { name: KIT_LABELS[resetTo] })}
           </button>
         )}
       </div>
-      <div className="bf-kit-grid">
-        {ALL_KITS.map((k) => (
-          <button
-            key={k}
-            className={`bf-kit-btn ${activeKit === k && !activeSavedId ? 'on' : ''}`}
-            onClick={() => onSelect(k)}
-            type="button"
-          >
-            {k === 'frameDrum' ? 'frame' : k}
-          </button>
-        ))}
-      </div>
+      {KIT_GROUPS.map((group) => (
+        <div key={group.label} className="bf-kit-group">
+          <div className="bf-kit-group-label">{group.label}</div>
+          <div className="bf-kit-grid">
+            {group.kits.map((k) => (
+              <button
+                key={k}
+                className={`bf-kit-btn ${activeKit === k && !activeSavedId ? 'on' : ''}`}
+                onClick={() => onSelect(k)}
+                title={KIT_TITLES[k]}
+                type="button"
+              >
+                {KIT_LABELS[k]}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
       {hasSaved && onSelectSaved && (
         <>
           <div className="bf-kit-saved-label">{t('kit.your_ensembles')}</div>

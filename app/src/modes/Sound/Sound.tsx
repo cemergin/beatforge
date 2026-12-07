@@ -2,20 +2,16 @@
 // knobs for synth + per-channel mixer (level / pan / sends),
 // audition triggers, ASDFG/QWERT keyboard.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { SoundEngine, type SoundSequence, type SoundStep } from '../../audio/runtime/sound-engine';
 import { useSession } from '../../modules/session';
-import { findGrouping } from './grouping';
 import { useT } from '../../i18n';
-import { trackMeta, ALL_KITS, ALL_VOICES, parseStepUnit, type KitId, type StepUnit } from '../../patterns/types';
+import { ALL_KITS, ALL_VOICES, KIT_GROUPS, KIT_LABELS, type KitId } from '../../patterns/types';
 import { buildKitMachine } from '../../audio/runtime/kit-presets';
 import { defaultChannelEffects } from '../../patterns/types-sound';
 import {
   VOICE_MACHINES,
   type VoiceArchetypeId,
-  MACHINE_CATEGORY,
-  MACHINE_CATEGORY_LABEL,
-  MACHINE_CATEGORY_ORDER,
 } from '../../audio/machines/registry';
 import {
   type Channel,
@@ -37,283 +33,31 @@ import {
 } from '../../modules/pattern-store';
 import type { StudioPattern, StudioPatternListItem } from '../../modules/pattern-store';
 import type { Genre, RegionId } from '../../patterns/types';
-import { getMasterVolume, setMasterVolume as persistMasterVolume } from '../../lib/storage';
+import { getMasterVolume, readStorage, setMasterVolume as persistMasterVolume, writeStorage } from '../../lib/storage';
 import { SpectrumAnalyzer } from './SpectrumAnalyzer';
-import { Knob } from './Knob';
-import { StepGrid } from '../../components/StepGrid';
 import { BpmInput } from '../../components/BpmInput';
-import { NumberInput } from '../../components/NumberInput';
 import { Disclosure } from '../../components/Disclosure';
 import { BeatDots } from '../../components/BeatDots';
-import { CircularGrid } from '../../components/CircularGrid';
-import { PillGrid } from '../../components/PillGrid';
-import { GROUP_COLORS, groupIndexForStep } from '../../components/visual-helpers';
-
-const COLOR_FX_TYPES: ColorFx['type'][] = ['none', 'overdrive', 'bitcrush', 'filter'];
-
-/** Translate Studio's editor state into a UserPattern Library can
- *  list. Voice-keyed tracks come from the positional sequence rows
- *  (KK / SN / HH / OH / CP); BPM converts from quarter to step BPM
- *  (UserPattern uses step-BPM convention to match seeds). */
-/** Region + genre option lists for the metadata <select>s. Kept
- *  as a literal here so we don't add a runtime export to types.ts;
- *  TS catches drift via the satisfies clause. */
-const REGION_OPTIONS: readonly RegionId[] = [
-  'turkey-ottoman', 'arabic-swana', 'persia', 'india',
-  'west-africa', 'modern-african', 'north-east-african',
-  'cuba-afrocaribbean', 'brazil', 'andean-south-america', 'caribbean',
-  'balkans', 'iberia-flamenco', 'caucasus-mediterranean',
-  'gamelan-southeast-asia', 'east-asia', 'central-asian-pacific',
-  'celtic-europe', 'electronic-western', 'global-electronic',
-  'underground-electronic', 'internet-born', 'exercise',
-] as const;
-
-const GENRE_OPTIONS: readonly Genre[] = [
-  'folk-dance', 'classical', 'devotional', 'popular',
-  'electronic', 'hip-hop', 'jazz', 'ceremonial', 'exercise',
-] as const;
-
-function defaultColorFx(type: ColorFx['type']): ColorFx {
-  switch (type) {
-    case 'none':      return { type: 'none' };
-    case 'overdrive': return { type: 'overdrive', drive: 0.5, tone: 2000, mix: 0.5 };
-    case 'bitcrush':  return { type: 'bitcrush', bits: 8, rate: 8000, mix: 0.5 };
-    case 'filter':    return { type: 'filter', mode: 'lp', cutoff: 2000, q: 1, mix: 1 };
-  }
-}
-
-const SUBDIVISION_OPTIONS = [3, 4, 5, 6, 7, 8, 9, 12, 16];
-
-// Free-form grouping editor — comma/+/space separated integers. Lives
-// in its own subcomponent so we can use a `key` on its mount to reset
-// its internal text state when external grouping changes (parent's
-// permutation pill click, meter switch, pattern load). Side-steps the
-// React-19 setState-in-effect rule that prohibits the alternative
-// pattern (effect-driven sync of derived state).
-function GroupingTextEditor({
-  initialText,
-  stepsPerBar,
-  onApply,
-}: {
-  initialText: string;
-  stepsPerBar: number;
-  onApply: (parts: number[]) => void;
-}) {
-  const [text, setText] = useState(initialText);
-  const parsed = useMemo(
-    () => text
-      .split(/[,+\s]+/)
-      .filter(Boolean)
-      .map(Number)
-      .filter((n) => Number.isFinite(n) && n > 0),
-    [text],
-  );
-  const sum = parsed.reduce((a, b) => a + b, 0);
-  const commit = useCallback(() => {
-    if (parsed.length === 0) return;
-    onApply(parsed);
-  }, [parsed, onApply]);
-  return (
-    <>
-      <input
-        type="text"
-        className="bf-sound-grouping-input"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            commit();
-            (e.target as HTMLInputElement).blur();
-          }
-        }}
-        placeholder="e.g. 2,2,3"
-        aria-label="Custom grouping"
-        title={`Type a custom grouping (currently sums to ${sum})`}
-      />
-      <span
-        className={`bf-sound-grouping-sum ${sum === stepsPerBar ? 'ok' : 'pending'}`}
-        title={`Sum of ${parsed.join('+') || '0'} = ${sum}`}
-      >
-        = {sum}
-      </span>
-    </>
-  );
-}
-
-// Inline subcomponent — picks a channel's subdivision count.
-// "main" means "use the global stepsPerBar"; any other value puts the
-// channel in polyrhythm mode (its row resizes to that length).
-function SubdivisionsBadge({
-  value,
-  mainSteps,
-  onChange,
-}: {
-  value: number;
-  mainSteps: number;
-  onChange: (n: number) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const isPoly = value !== mainSteps;
-  return (
-    <div className="bf-sound-subdiv">
-      <button
-        type="button"
-        className={`bf-sound-subdiv-btn ${isPoly ? 'poly' : ''}`}
-        onClick={() => setOpen((o) => !o)}
-        title="Subdivisions (polyrhythm)"
-      >
-        ÷{value}{isPoly && <span className="bf-sound-subdiv-ratio"> :{mainSteps}</span>}
-      </button>
-      {open && (
-        <div className="bf-sound-subdiv-menu">
-          <button
-            type="button"
-            className={!isPoly ? 'on' : ''}
-            onClick={() => { onChange(mainSteps); setOpen(false); }}
-          >
-            main (÷{mainSteps})
-          </button>
-          {SUBDIVISION_OPTIONS.filter((n) => n !== mainSteps).map((n) => (
-            <button
-              key={n}
-              type="button"
-              className={value === n ? 'on' : ''}
-              onClick={() => { onChange(n); setOpen(false); }}
-            >
-              ÷{n}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function kebabId(name: string): string {
-  const base = name
-    .normalize('NFD')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'pattern';
-  return `${base}-${Date.now().toString(36)}`;
-}
-
-const NUM_CHANNELS = 5;
-/** Hard cap on Studio channels — Pattern.tracks only carries 5 voice
- *  keys (KK/SN/HH/OH/CP), so beyond 5 the round-trip with Practice
- *  would lose channels. Variable below this — user adds/removes via
- *  the per-strip buttons. */
-const MAX_CHANNELS = 5;
-
-// Local meter list — duplicated from modes/Studio/presets.ts so the
-// Sound page doesn't depend on Studio's module. Will consolidate into
-// patterns/meter-presets.ts when we unify the two pages.
-// MeterPreset's stepUnit reuses the Pattern's StepUnit type so the
-// parseStepUnit guard at the boundary is the single source of truth.
-interface MeterPreset {
-  label: string;
-  grouping: number[];
-  stepUnit: StepUnit;
-}
-const SOUND_METERS: MeterPreset[] = [
-  { label: '4/4',  grouping: [4, 4, 4, 4],    stepUnit: 16 },
-  { label: '3/4',  grouping: [4, 4, 4],       stepUnit: 16 },
-  { label: '6/8',  grouping: [3, 3],          stepUnit: 8 },
-  { label: '5/8',  grouping: [2, 3],          stepUnit: 8 },
-  { label: '7/8',  grouping: [2, 2, 3],       stepUnit: 8 },
-  { label: '9/8',  grouping: [2, 2, 2, 3],    stepUnit: 8 },
-  { label: '11/8', grouping: [2, 2, 3, 2, 2], stepUnit: 8 },
-  { label: '12/8', grouping: [3, 3, 3, 3],    stepUnit: 8 },
-];
-const sumGroup = (g: number[]): number => g.reduce((a, b) => a + b, 0);
-
-function emptySequence(stepsPerBar: number): SoundSequence {
-  return Array.from({ length: NUM_CHANNELS }, () =>
-    Array<SoundStep>(stepsPerBar).fill(0),
-  );
-}
-
-/** Resize each row to `newSteps` — truncate if shorter, pad with 0s
- *  if longer. Used when the user swaps meter and the sequence needs
- *  to fit the new bar length. */
-function resizeSequence(seq: SoundSequence, newSteps: number): SoundSequence {
-  return seq.map((row) => {
-    if (row.length === newSteps) return row;
-    if (row.length > newSteps) return row.slice(0, newSteps);
-    return [...row, ...Array<SoundStep>(newSteps - row.length).fill(0)];
-  });
-}
-
-/** Translate session.pattern into the MeterPreset shape Sound's UI
- *  uses. Falls back to a synthesized preset when the pattern's
- *  grouping doesn't match any built-in. parseStepUnit guards against
- *  corrupt persisted data — anything outside {2,4,8,16} reverts to
- *  16 (the most common default) rather than being laundered through
- *  a cast. */
-function meterFromPattern(p: import('../../patterns/types').Pattern): MeterPreset {
-  const match = SOUND_METERS.find(
-    (m) => m.stepUnit === p.stepUnit && m.grouping.join(',') === p.grouping.join(','),
-  );
-  if (match) return match;
-  return {
-    label: p.timeSig,
-    grouping: p.grouping.slice(),
-    stepUnit: parseStepUnit(p.stepUnit) ?? 16,
-  };
-}
-
-/** Translate session.pattern.tracks (voice-keyed) into Sound's
- *  positional SoundSequence. Produces exactly `count` rows in voice
- *  order (KK / SN / HH / OH / CP). Channels with no track or with a
- *  zero-array track get an empty row of stepsPerBar zeros. The count
- *  comes from session.channels.length — Studio auto-fits to the
- *  pattern's voice usage on cross-tab handoffs. */
-function sequenceFromPattern(p: import('../../patterns/types').Pattern, count: number): SoundSequence {
-  const out: SoundSequence = [];
-  const ALL_VOICES_LOCAL: import('../../patterns/types').VoiceId[] = ['KK', 'SN', 'HH', 'OH', 'CP'];
-  const limit = Math.min(count, ALL_VOICES_LOCAL.length);
-  for (let i = 0; i < limit; i++) {
-    const voiceId = ALL_VOICES_LOCAL[i];
-    const track = voiceId ? p.tracks[voiceId] : undefined;
-    if (!track) {
-      out.push(Array<SoundStep>(p.steps).fill(0));
-      continue;
-    }
-    const meta = trackMeta(track, p.steps);
-    if (!meta.pattern || meta.pattern.length === 0) {
-      out.push(Array<SoundStep>(p.steps).fill(0));
-      continue;
-    }
-    const cycle = meta.cycle;
-    const row: SoundStep[] = [];
-    for (let i = 0; i < cycle; i++) {
-      row.push((meta.pattern[i % meta.pattern.length] ?? 0) as SoundStep);
-    }
-    out.push(row);
-  }
-  return out;
-}
-
-/** Reverse of sequenceFromPattern — write Sound's positional rows
- *  back into a Pattern.tracks shape. Used by Sound's outbound sync
- *  so cell edits in Sound show up in Practice's pattern. */
-function tracksFromSequence(seq: SoundSequence): import('../../patterns/types').Pattern['tracks'] {
-  const ALL_VOICES_LOCAL: import('../../patterns/types').VoiceId[] = ['KK', 'SN', 'HH', 'OH', 'CP'];
-  const out: import('../../patterns/types').Pattern['tracks'] = {};
-  for (let i = 0; i < Math.min(seq.length, ALL_VOICES_LOCAL.length); i++) {
-    const voiceId = ALL_VOICES_LOCAL[i];
-    out[voiceId] = seq[i].slice() as import('../../patterns/types').Velocity[];
-  }
-  return out;
-}
-
-/** 3-char abbreviation derived from a channel's display name — used as
- *  the row label in StepGrid, the ring label in CircularGrid, etc. */
-function shortFor(label: string): string {
-  return label.trim().slice(0, 3) || '·';
-}
+import { PatternStage, type GridView } from '../../components/PatternStage';
+import {
+  GENRE_OPTIONS,
+  MAX_CHANNELS,
+  REGION_OPTIONS,
+  SOUND_METERS,
+  defaultColorFx,
+  emptySequence,
+  kebabId,
+  meterFromPattern,
+  resizeSequence,
+  sequenceFromPattern,
+  shortFor,
+  sumGroup,
+  tracksFromSequence,
+  type MeterPreset,
+} from './studioHelpers';
+import { GroupingTextEditor } from './StudioControls';
+import { MasterFxDetails } from './MasterFxDetails';
+import { ChannelStripCard } from './ChannelStripCard';
 
 interface SoundProps {
   /** Shared engine from App.tsx — must be the same instance every
@@ -326,9 +70,11 @@ interface SoundProps {
    *  subsequent navigation back doesn't re-load. */
   initialSoundPatternId?: string | null;
   onConsumedInitial?: () => void;
+  /** Return directly to Practice while keeping playback & sounds live. */
+  onOpenPractice?: () => void;
 }
 
-export function Sound({ engine, initialSoundPatternId, onConsumedInitial }: SoundProps) {
+export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpenPractice }: SoundProps) {
   const t = useT();
   // App.tsx owns engine lifecycle; Sound is a viewer/editor of the
   // shared engine state. Disposal happens at App unmount.
@@ -378,7 +124,7 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial }: Soun
   // to the engine via setNaturalBpm.
   const bpm = session.bpm;
   const setBpm = session.setBpm;
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(() => engine.running);
   const [currentStep, setCurrentStep] = useState(-1);
   const [currentBar, setCurrentBar] = useState(0);
   // Per-row cursors — each polyrhythm channel can be on a different
@@ -401,6 +147,9 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial }: Soun
   // session.pattern via a ref + skip when Sound itself just wrote.
   const lastSessionPatternRef = useRef(session.pattern);
   const ignoreNextSessionRef = useRef(false);
+  const lastPushedRef = useRef<{
+    sequence: SoundSequence; grouping: number[]; stepUnit: 2 | 4 | 8 | 16;
+  }>({ sequence, grouping, stepUnit: meter.stepUnit });
   useEffect(() => {
     if (lastSessionPatternRef.current === session.pattern) return;
     lastSessionPatternRef.current = session.pattern;
@@ -408,9 +157,13 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial }: Soun
       ignoreNextSessionRef.current = false;
       return;
     }
-    setMeter(meterFromPattern(session.pattern));
-    setGrouping(session.pattern.grouping.slice());
-    setSequence(sequenceFromPattern(session.pattern, session.channels.length));
+    const nextMeter = meterFromPattern(session.pattern);
+    const nextGrouping = session.pattern.grouping.slice();
+    const nextSeq = sequenceFromPattern(session.pattern, session.channels.length);
+    lastPushedRef.current = { sequence: nextSeq, grouping: nextGrouping, stepUnit: nextMeter.stepUnit };
+    setMeter(nextMeter);
+    setGrouping(nextGrouping);
+    setSequence(nextSeq);
   }, [session.pattern, session.channels.length]);
 
   // Outbound: Sound's local edits to sequence + grouping + meter
@@ -418,21 +171,17 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial }: Soun
   // the first render (initial state matches session) and any time
   // the sequence/grouping/meter values match what session already
   // has — avoids a feedback loop when the inbound effect just set
-  // them. Bpm flows separately — Sound's bpm is quarter-BPM and
-  // doesn't yet round-trip session.bpm cleanly.
-  const lastPushedRef = useRef<{
-    sequence: SoundSequence; grouping: number[]; stepUnit: 2 | 4 | 8 | 16;
-  } | null>(null);
+  // them.
   useEffect(() => {
     const stepUnit = meter.stepUnit;
     const groupingStr = grouping.join(',');
     const last = lastPushedRef.current;
-    if (last) {
-      // Cheap dirty check: if everything matches the last push, skip.
-      if (last.stepUnit === stepUnit
-          && last.grouping.join(',') === groupingStr
-          && last.sequence === sequence) return;
-    }
+    // Cheap dirty check: if everything matches the last push (including
+    // initial mount), skip so opening Studio never marks the pattern
+    // dirty or re-pushes to the engine unnecessarily.
+    if (last.stepUnit === stepUnit
+        && last.grouping.join(',') === groupingStr
+        && last.sequence === sequence) return;
     // Build the next pattern shape and push to session. Identity
     // comparison via lastPushedRef means a Sound→session→Sound
     // round-trip terminates after one cycle.
@@ -452,7 +201,13 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial }: Soun
     }));
     lastPushedRef.current = { sequence, grouping: nextGrouping, stepUnit };
   }, [sequence, grouping, meter, stepsPerBar, session]);
-  const [viewMode, setViewMode] = useState<'linear' | 'pill' | 'circular'>('linear');
+  const [viewMode, setViewModeState] = useState<GridView>(
+    () => (readStorage('bf_view') as GridView) || 'circular',
+  );
+  const setViewMode = useCallback((v: GridView) => {
+    setViewModeState(v);
+    writeStorage('bf_view', v);
+  }, []);
 
   // Pattern persistence — name + last-saved id (`null` until first save).
   // savedId is preserved across edits so a re-Save updates in place
@@ -483,43 +238,51 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial }: Soun
   // hero clean for the curious explorer; one click to bring it back
   // when sound-design needs the visual feedback. Persisted per user.
   const [showSpectrum, setShowSpectrum] = useState<boolean>(
-    () => localStorage.getItem('bf_sound_spectrum') === '1',
+    () => readStorage('bf_sound_spectrum') === '1',
   );
   useEffect(() => {
-    localStorage.setItem('bf_sound_spectrum', showSpectrum ? '1' : '0');
+    writeStorage('bf_sound_spectrum', showSpectrum ? '1' : '0');
   }, [showSpectrum]);
   const [savedKitId, setSavedKitId] = useState<string | null>(null);
   const [savedKitList, setSavedKitList] = useState<SoundKit[]>([]);
 
-  // Feel + master state. countInBars / swing / accents persist with
-  // the pattern (saved-pattern shape captures all of them); master
-  // volume + FX wet levels are session-only for now (could move to
-  // localStorage later).
+  // Feel + master state. Swing, accents, and master FX live in Session
+  // so switching Studio ↔ Practice never resets the user's sound.
   const [countInBars, setCountInBars] = useState(0);
-  const [swing, setSwing] = useState(0.5);
-  const [strongAmp, setStrongAmp] = useState(1.0);
-  const [weakAmp, setWeakAmp] = useState(0.55);
+  // Session stores swing as 0..100 slider (50 = straight); Studio's UI
+  // works in engine units (0.5..0.84). Convert cleanly both ways.
+  const swing = 0.5 + ((session.swing - 50) / 100) * 0.34;
+  const setSwing = useCallback((v: number) => {
+    const slider = Math.round(50 + ((v - 0.5) / 0.34) * 100);
+    sessionRef.current.setSwing(slider);
+  }, []);
+  const strongAmp = session.strong / 100;
+  const setStrongAmp = useCallback((v: number) => {
+    sessionRef.current.setStrong(Math.round(v * 100));
+  }, []);
+  const weakAmp = session.weak / 100;
+  const setWeakAmp = useCallback((v: number) => {
+    sessionRef.current.setWeak(Math.round(v * 100));
+  }, []);
   // Two-axis master mix:
   //   masterVolume → master.gain (post-everything output level, top-of-Studio slider)
   //   dryLevel     → master.dry  (dry-bus gain — independent of wet returns)
-  // masterVolume persists via lib/storage so a user's hardware-level
-  // preference rides across sessions. dryLevel stays local to the
-  // session — it's an artistic mix choice that belongs with the
-  // pattern, not the user.
   const [masterVolume, setMasterVolumeState] = useState(() => getMasterVolume());
   const setMasterVolume = useCallback((v: number) => {
     setMasterVolumeState(v);
     persistMasterVolume(v);
   }, []);
-  const [dryLevel, setDryLevel] = useState(0.85);
-  // Master wet defaults audible so the moment a per-channel send goes
-  // up, the user hears the master FX. User can dial dry.
-  const [reverbWet, setReverbWet] = useState(0.5);
-  const [reverbSize, setReverbSize] = useState(1.8);
-  const [reverbDecay, setReverbDecay] = useState(2.2);
-  const [delayWet, setDelayWet] = useState(0.15);
-  const [delayTime, setDelayTime] = useState(0.25);   // seconds (1/8 at 120 BPM)
-  const [delayFeedback, setDelayFeedback] = useState(0.35);
+  const {
+    dryLevel, reverbWet, reverbSize, reverbDecay,
+    delayWet, delayTime, delayFeedback,
+  } = session.masterMix;
+  const setDryLevel = useCallback((v: number) => sessionRef.current.setMasterMix({ dryLevel: v }), []);
+  const setReverbWet = useCallback((v: number) => sessionRef.current.setMasterMix({ reverbWet: v }), []);
+  const setReverbSize = useCallback((v: number) => sessionRef.current.setMasterMix({ reverbSize: v }), []);
+  const setReverbDecay = useCallback((v: number) => sessionRef.current.setMasterMix({ reverbDecay: v }), []);
+  const setDelayWet = useCallback((v: number) => sessionRef.current.setMasterMix({ delayWet: v }), []);
+  const setDelayTime = useCallback((v: number) => sessionRef.current.setMasterMix({ delayTime: v }), []);
+  const setDelayFeedback = useCallback((v: number) => sessionRef.current.setMasterMix({ delayFeedback: v }), []);
 
   // Hydrate the saved lists on mount + after every save/delete. The
   // mount effect uses promise-then form so setState lands in a
@@ -724,27 +487,6 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial }: Soun
       setSequence((prev) => resizeSequence(prev, newSum));
     }
   }, [stepsPerBar]);
-
-  // Enumerate up to 6 permutations of the canonical grouping. Same
-  // bounded-search pattern as Practice — full permutation enumeration
-  // for length-8 groupings is 40k+ entries, which would freeze the tab.
-  const groupingOptions = useMemo(() => {
-    const canon = meter.grouping;
-    const MAX_RESULTS = 6;
-    const out = new Set<string>();
-    const permute = (a: number[], m: number[] = []): boolean => {
-      if (out.size >= MAX_RESULTS) return true;
-      if (a.length === 0) { out.add(m.join(',')); return out.size >= MAX_RESULTS; }
-      for (let i = 0; i < a.length; i++) {
-        const cur = [...a];
-        const nx = cur.splice(i, 1);
-        if (permute(cur, m.concat(nx))) return true;
-      }
-      return false;
-    };
-    permute(canon);
-    return [...out].map((s) => s.split(',').map(Number));
-  }, [meter.grouping]);
 
   // Tap-tempo state. Sliding 2-second window of taps; BPM is the
   // average over the most recent 2..N intervals. Lives in a ref so it
@@ -1185,6 +927,16 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial }: Soun
       <header className="bf-sound-hero">
         <div className="bf-sound-title-row">
           <h1 className="bf-sound-title">Studio</h1>
+          {onOpenPractice && (
+            <button
+              type="button"
+              className="bf-handoff-btn"
+              onClick={onOpenPractice}
+              title="Practice this pattern with current sounds (keeps playing)"
+            >
+              ← Practice
+            </button>
+          )}
           <button
             type="button"
             className={`bf-transport-play bf-transport-play-hero ${isPlaying ? 'on' : ''}`}
@@ -1223,102 +975,15 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial }: Soun
 
         <p className="bf-sound-sub">{t('studio.intro')}</p>
 
-        {/* Top control bar — most-touched controls live here so they're
-            always reachable without scrolling: BPM, meter, grouping,
-            count-in, swing. Save / metadata / mix sliders sit below. */}
+        {/* Top control bar — BPM, tap, count-in, swing. Meter, grouping,
+            and grid view live in the shared PatternStage below so Studio
+            and Practice have the exact same beat-organization UI. */}
         <div className="bf-sound-topbar" role="toolbar" aria-label="Studio transport">
           <div className="bf-feel-control">
             <span className="bf-feel-label">bpm</span>
             <div className="bf-sound-bpm-row">
               <BpmInput bpm={bpm} setBpm={setBpm} className="bf-sound-bpm-input" />
               <button type="button" className="bf-transport-tap" onClick={onTap} title="Tap tempo (T)">tap</button>
-            </div>
-          </div>
-          <div className="bf-feel-control">
-            <span className="bf-feel-label">meter</span>
-            <div className="bf-sound-meter-row">
-              <select
-                className="bf-meter-select"
-                value={SOUND_METERS.some((m) => m.label === meter.label) ? meter.label : '__custom'}
-                aria-label="Meter preset"
-                onChange={(e) => {
-                  const next = SOUND_METERS.find((m) => m.label === e.target.value);
-                  if (next) onMeterChange(next);
-                }}
-              >
-                {SOUND_METERS.map((m) => (
-                  <option key={m.label} value={m.label}>{m.label} ({m.grouping.join('+')})</option>
-                ))}
-                {!SOUND_METERS.some((m) => m.label === meter.label) && (
-                  <option value="__custom">{meter.label} (custom)</option>
-                )}
-              </select>
-              <NumberInput
-                min={1}
-                max={32}
-                value={sumGroup(meter.grouping)}
-                onChange={(n) => {
-                  // Preserve the existing additive grouping when it
-                  // still sums to the new numerator; extend or trim
-                  // from the end when the user is growing/shrinking
-                  // the meter; pick a playful 2/3/4 grouping when
-                  // nothing useful carries over (e.g. brand-new 9
-                  // gets one of [2,2,2,3], [3,3,3], [2,3,2,2], …
-                  // each of which is a real world-rhythm cycle).
-                  const grouping = findGrouping(n, meter.grouping);
-                  onMeterChange({ label: `${n}/${meter.stepUnit}`, grouping, stepUnit: meter.stepUnit });
-                }}
-                className="bf-sound-meter-num"
-                ariaLabel="Time signature numerator"
-                title="Numerator — number of beats per bar"
-              />
-              <span className="bf-sound-meter-slash">/</span>
-              <select
-                value={meter.stepUnit}
-                onChange={(e) => {
-                  const denom = parseStepUnit(parseInt(e.target.value, 10));
-                  if (!denom) return;
-                  const num = sumGroup(meter.grouping);
-                  onMeterChange({ label: `${num}/${denom}`, grouping: meter.grouping, stepUnit: denom });
-                }}
-                className="bf-sound-meter-denom"
-                aria-label="Time signature denominator"
-                title="Denominator — beat unit (2, 4, 8, or 16)"
-              >
-                <option value={16}>16</option>
-                <option value={8}>8</option>
-                <option value={4}>4</option>
-                <option value={2}>2</option>
-              </select>
-            </div>
-          </div>
-          <div className="bf-feel-control">
-            <span className="bf-feel-label">{t('meter.grouping')}</span>
-            <div className="bf-sound-grouping-picker" role="toolbar" aria-label={t('meter.grouping')}>
-              {groupingOptions.length > 1 && (
-                <div className="bf-feel-pills">
-                  {groupingOptions.map((g, i) => {
-                    const isCurrent = g.join('+') === grouping.join('+');
-                    return (
-                      <button
-                        key={i}
-                        type="button"
-                        className={`bf-feel-pill ${isCurrent ? 'on' : ''}`}
-                        onClick={() => onGroupingChange(g)}
-                        title={`Apply ${g.join('+')} grouping`}
-                      >
-                        {g.join('+')}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-              <GroupingTextEditor
-                key={grouping.join(',')}
-                initialText={grouping.join(',')}
-                stepsPerBar={stepsPerBar}
-                onApply={onGroupingTextApply}
-              />
             </div>
           </div>
           <div className="bf-feel-control">
@@ -1346,7 +1011,6 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial }: Soun
               aria-label="Swing"
             />
           </div>
-          <button type="button" className="bf-sound-clear-btn" onClick={onClear} title="Clear all steps">clear</button>
         </div>
       </header>
 
@@ -1362,7 +1026,7 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial }: Soun
               const kit = e.target.value as KitId;
               if (!kit) return;
               session.setKit(kit);
-              setKitName(`${kit === 'frameDrum' ? 'frame' : kit} kit`);
+              setKitName(`${KIT_LABELS[kit]} kit`);
               setSavedKitId(null);
               e.target.value = '';
             }}
@@ -1370,10 +1034,12 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial }: Soun
             aria-label="Load default ensemble"
           >
             <option value="">load preset…</option>
-            {ALL_KITS.map((k) => (
-              <option key={k} value={k}>
-                {k === 'frameDrum' ? 'frame' : k}
-              </option>
+            {KIT_GROUPS.map((g) => (
+              <optgroup key={g.label} label={g.label}>
+                {g.kits.map((k) => (
+                  <option key={k} value={k}>{KIT_LABELS[k]}</option>
+                ))}
+              </optgroup>
             ))}
           </select>
           <input
@@ -1527,7 +1193,7 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial }: Soun
                 onChange={(e) => setDefaultKitState(e.target.value as KitId)}
               >
                 {ALL_KITS.map((k) => (
-                  <option key={k} value={k}>{k === 'frameDrum' ? 'frame' : k}</option>
+                  <option key={k} value={k}>{KIT_LABELS[k]}</option>
                 ))}
               </select>
             </label>
@@ -1643,70 +1309,16 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial }: Soun
           </div>
         </div>
 
-        <Disclosure
-          className="bf-sound-fxdetails bf-sound-disclosure-row"
-          summaryClassName="bf-sound-fxdetails-head bf-sound-disclosure-head"
-          summary={<span className="bf-feel-label">fx details</span>}
-        >
-          <div className="bf-sound-fxbar bf-sound-fxbar-flat">
-            <span className="bf-fx-section">reverb</span>
-
-            <div className="bf-feel-control">
-              <span className="bf-feel-label">size {reverbSize.toFixed(1)}s</span>
-              <input
-                type="range"
-                min={0.3}
-                max={4}
-                step={0.05}
-                value={reverbSize}
-                onChange={(e) => setReverbSize(Number(e.target.value))}
-                aria-label="Reverb size (seconds)"
-              />
-            </div>
-
-            <div className="bf-feel-control">
-              <span className="bf-feel-label">decay {reverbDecay.toFixed(1)}</span>
-              <input
-                type="range"
-                min={1}
-                max={6}
-                step={0.1}
-                value={reverbDecay}
-                onChange={(e) => setReverbDecay(Number(e.target.value))}
-                aria-label="Reverb decay shape"
-              />
-            </div>
-
-            <span className="bf-feel-divider" />
-            <span className="bf-fx-section">delay</span>
-
-            <div className="bf-feel-control">
-              <span className="bf-feel-label">time {Math.round(delayTime * 1000)}ms</span>
-              <input
-                type="range"
-                min={0.02}
-                max={1.5}
-                step={0.01}
-                value={delayTime}
-                onChange={(e) => setDelayTime(Number(e.target.value))}
-                aria-label="Delay time (seconds)"
-              />
-            </div>
-
-            <div className="bf-feel-control">
-              <span className="bf-feel-label">fb {Math.round(delayFeedback * 100)}%</span>
-              <input
-                type="range"
-                min={0}
-                max={0.7}
-                step={0.01}
-                value={delayFeedback}
-                onChange={(e) => setDelayFeedback(Number(e.target.value))}
-                aria-label="Delay feedback"
-              />
-            </div>
-          </div>
-        </Disclosure>
+        <MasterFxDetails
+          reverbSize={reverbSize}
+          reverbDecay={reverbDecay}
+          delayTime={delayTime}
+          delayFeedback={delayFeedback}
+          onReverbSize={setReverbSize}
+          onReverbDecay={setReverbDecay}
+          onDelayTime={setDelayTime}
+          onDelayFeedback={setDelayFeedback}
+        />
 
         <div className="bf-sound-beatdots-wrap">
           <BeatDots
@@ -1714,393 +1326,79 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial }: Soun
             currentStep={currentStep}
             size={12}
           />
-          <div className="bf-sound-view-toggle" role="tablist" aria-label="Grid view">
-            <button
-              type="button"
-              className={`bf-sound-view-btn ${viewMode === 'linear' ? 'on' : ''}`}
-              onClick={() => setViewMode('linear')}
-              role="tab"
-              aria-selected={viewMode === 'linear'}
-              title="Linear grid"
-            >
-              <span className="bf-view-shape bf-view-shape-square" />
-            </button>
-            <button
-              type="button"
-              className={`bf-sound-view-btn ${viewMode === 'pill' ? 'on' : ''}`}
-              onClick={() => setViewMode('pill')}
-              role="tab"
-              aria-selected={viewMode === 'pill'}
-              title="Pill grid"
-            >
-              <span className="bf-view-shape bf-view-shape-pill" />
-            </button>
-            <button
-              type="button"
-              className={`bf-sound-view-btn ${viewMode === 'circular' ? 'on' : ''}`}
-              onClick={() => setViewMode('circular')}
-              role="tab"
-              aria-selected={viewMode === 'circular'}
-              title="Circular grid"
-            >
-              <span className="bf-view-shape bf-view-shape-circle" />
-            </button>
-          </div>
         </div>
 
-        {viewMode === 'linear' && (
-          <StepGrid
-            rows={channels.map((c, i) => ({
-              label: c.label,
-              short: shortFor(c.label),
-              steps: sequence[i] ?? [],
-              cursor: rowCursors[i] ?? -1,
-            }))}
-            headCursor={currentStep}
-            stepsPerBar={stepsPerBar}
-            grouping={grouping}
-            onToggleCell={onToggleCell}
-          />
-        )}
-
-        {viewMode === 'pill' && (
-          <PillGrid
-            stepsPerBar={stepsPerBar}
-            grouping={grouping}
-            rows={channels.map((c, i) => ({
-              label: shortFor(c.label),
-              cells: sequence[i] ?? [],
-              cursor: rowCursors[i] ?? -1,
-            }))}
-            onToggle={onToggleCell}
-          />
-        )}
-
-        {viewMode === 'circular' && (
-          <div className="bf-sound-circular-wrap">
-            <CircularGrid
+        <PatternStage
+          timeSig={meter.label}
+          stepsPerBar={stepsPerBar}
+          stepUnit={meter.stepUnit}
+          grouping={grouping}
+          rows={channels.map((c, i) => ({
+            label: c.label,
+            short: shortFor(c.label),
+            steps: sequence[i] ?? [],
+            cursor: rowCursors[i] ?? -1,
+          }))}
+          headCursor={currentStep}
+          view={viewMode}
+          onViewChange={setViewMode}
+          onSelectMeter={(next) => onMeterChange({
+            label: next.timeSig,
+            grouping: next.grouping,
+            stepUnit: next.stepUnit,
+          })}
+          onGroupingChange={onGroupingChange}
+          onToggleCell={onToggleCell}
+          mutedChannels={session.mutedChannels}
+          soloChannel={session.soloChannel}
+          onToggleMute={session.toggleMute}
+          onToggleSolo={session.toggleSolo}
+          onClearMuteSolo={session.clearMuteSolo}
+          extraGroupingControls={
+            <GroupingTextEditor
+              key={grouping.join(',')}
+              initialText={grouping.join(',')}
               stepsPerBar={stepsPerBar}
-              grouping={grouping}
-              rows={channels.map((c, i) => ({
-                label: shortFor(c.label),
-                cells: sequence[i] ?? [],
-                cursor: rowCursors[i] ?? -1,
-              }))}
-              size={Math.min(480, stepsPerBar * 26 + 80)}
-              onToggle={onToggleCell}
+              onApply={onGroupingTextApply}
             />
-          </div>
-        )}
+          }
+          footerActions={
+            <button
+              type="button"
+              className="bf-sound-clear-btn"
+              onClick={onClear}
+              title="Clear all steps"
+            >
+              clear
+            </button>
+          }
+        />
       </section>
 
       <section className="bf-sound-grid">
-        {channels.map((c, i) => {
-          const archetypeId = c.machine.archetype as VoiceArchetypeId;
-          const machine = VOICE_MACHINES[archetypeId];
-          const cfgValues = c.machine as unknown as Record<string, number | string>;
-          return (
-            <div key={i} className="bf-sound-strip">
-              <div className="bf-sound-strip-head">
-                <div className="bf-sound-strip-num">ch {i + 1}</div>
-                <input
-                  type="text"
-                  className="bf-sound-strip-name-edit"
-                  value={c.label}
-                  onChange={(e) => setChannelLabel(i, e.target.value)}
-                  placeholder="Channel name"
-                  aria-label={`Channel ${i + 1} name`}
-                  maxLength={24}
-                />
-                <button
-                  className="bf-sound-strip-remove"
-                  onClick={() => removeChannel(i)}
-                  disabled={channels.length <= 1}
-                  aria-label={`Remove channel ${i + 1}`}
-                  title={channels.length <= 1 ? 'At least one channel required' : 'Remove this channel'}
-                  type="button"
-                >
-                  ✕
-                </button>
-                <button
-                  className="bf-sound-strip-trigger"
-                  onClick={() => void trigger(i)}
-                  aria-label={`Trigger ${c.label}`}
-                  type="button"
-                >
-                  ▶
-                </button>
-              </div>
-
-              <SubdivisionsBadge
-                value={(sequence[i]?.length) ?? stepsPerBar}
-                mainSteps={stepsPerBar}
-                onChange={(n) => setSubdivisions(i, n)}
-              />
-
-              {(() => {
-                const row = sequence[i] ?? [];
-                const ringSteps = row.length;
-                const isPolyRow = ringSteps !== stepsPerBar;
-                const rowCursor = rowCursors[i] ?? -1;
-                const rowGrouping = isPolyRow ? [ringSteps] : grouping;
-                return (
-                  <div
-                    className={`bf-sound-strip-mini ${isPolyRow ? 'poly' : ''}`}
-                    aria-hidden
-                  >
-                    {Array.from({ length: ringSteps }, (_, s) => {
-                      const v = row[s] ?? 0;
-                      // Polyrhythm rows cycle group hues per cell so they
-                      // visually contrast the main grid; non-poly rows use
-                      // the canonical group coloring.
-                      const gi = isPolyRow
-                        ? s % GROUP_COLORS.length
-                        : groupIndexForStep(s, rowGrouping);
-                      const color = GROUP_COLORS[gi % GROUP_COLORS.length];
-                      const isCur = s === rowCursor;
-                      const cls = [
-                        'bf-mini-cell',
-                        v === 1 ? 'on' : v === 2 ? 'accent' : '',
-                        isCur ? 'cur' : '',
-                      ].filter(Boolean).join(' ');
-                      return (
-                        <span
-                          key={s}
-                          className={cls}
-                          style={{ '--grp-color': color } as React.CSSProperties}
-                        />
-                      );
-                    })}
-                  </div>
-                );
-              })()}
-
-              <div className="bf-sound-strip-pickers">
-                <select
-                  className="bf-sound-strip-select"
-                  value={archetypeId}
-                  onChange={(e) => swapArchetype(i, e.target.value as VoiceArchetypeId)}
-                  aria-label="Machine"
-                  title="Machine"
-                >
-                  {MACHINE_CATEGORY_ORDER.map((cat) => {
-                    const ids = (Object.keys(VOICE_MACHINES) as VoiceArchetypeId[]).filter(
-                      (id) => MACHINE_CATEGORY[id] === cat,
-                    );
-                    if (ids.length === 0) return null;
-                    return (
-                      <optgroup key={cat} label={MACHINE_CATEGORY_LABEL[cat]}>
-                        {ids.map((id) => (
-                          <option key={id} value={id}>{VOICE_MACHINES[id].label}</option>
-                        ))}
-                      </optgroup>
-                    );
-                  })}
-                </select>
-                {machine.presets && Object.keys(machine.presets).length > 0 && (
-                  <div className="bf-sound-preset-pills" aria-label="Machine presets">
-                    {Object.keys(machine.presets).map((p) => (
-                      <button
-                        key={p}
-                        type="button"
-                        className="bf-sound-preset-pill"
-                        onClick={() => applyPreset(i, p)}
-                        title={`Apply preset: ${p}`}
-                      >
-                        {p}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="bf-sound-strip-section-label">synth</div>
-              <div className="bf-sound-strip-knobs">
-                {machine.knobs.map((k) => {
-                  const v = cfgValues[k.id];
-                  const value = typeof v === 'number' ? v : k.default;
-                  return (
-                    <Knob
-                      key={k.id}
-                      label={k.label}
-                      value={value}
-                      min={k.min}
-                      max={k.max}
-                      defaultValue={k.default}
-                      curve={k.curve}
-                      unit={k.unit}
-                      format={k.format}
-                      onChange={(nv) => setKnob(i, k.id, nv)}
-                      size={48}
-                    />
-                  );
-                })}
-              </div>
-
-              {machine.discrete && machine.discrete.length > 0 && (
-                <div className="bf-sound-strip-discrete">
-                  {machine.discrete.map((d) => {
-                    const cur = (cfgValues[d.id] as string) ?? d.default;
-                    return (
-                      <div key={d.id} className="bf-sound-discrete">
-                        <div className="bf-sound-discrete-label">{d.label}</div>
-                        <div className="bf-sound-discrete-opts">
-                          {d.options.map((opt) => (
-                            <button
-                              key={opt}
-                              className={cur === opt ? 'on' : ''}
-                              onClick={() => setDiscrete(i, d.id, opt)}
-                              type="button"
-                            >
-                              {opt}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              <Disclosure
-                className="bf-sound-strip-disclosure"
-                summaryClassName="bf-sound-strip-section-label"
-                summary={
-                  <span>
-                    color
-                    {c.effects.colorFx.type !== 'none' && (
-                      <span className="bf-sound-fx-badge">{c.effects.colorFx.type}</span>
-                    )}
-                  </span>
-                }
-              >
-                <div className="bf-sound-fx-types">
-                  {COLOR_FX_TYPES.map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      className={`bf-sound-fx-type ${c.effects.colorFx.type === t ? 'on' : ''}`}
-                      onClick={() => setColorFxType(i, t)}
-                      title={t}
-                    >
-                      {t === 'none' ? 'off'
-                        : t === 'overdrive' ? 'odv'
-                        : t === 'bitcrush' ? 'btc'
-                        : 'flt'}
-                    </button>
-                  ))}
-                </div>
-
-                {c.effects.colorFx.type === 'overdrive' && (
-                  <div className="bf-sound-strip-knobs">
-                    <Knob
-                      label="Drive" value={c.effects.colorFx.drive} min={0} max={1} defaultValue={0.5}
-                      curve="lin" unit="%" format={(v) => `${Math.round(v * 100)}`}
-                      onChange={(nv) => setColorFxParam(i, 'drive', nv)} size={42}
-                    />
-                    <Knob
-                      label="Tone" value={c.effects.colorFx.tone} min={200} max={6000} defaultValue={2000}
-                      curve="exp" unit="Hz"
-                      onChange={(nv) => setColorFxParam(i, 'tone', nv)} size={42}
-                    />
-                    <Knob
-                      label="Mix" value={c.effects.colorFx.mix} min={0} max={1} defaultValue={0.5}
-                      curve="lin" unit="%" format={(v) => `${Math.round(v * 100)}`}
-                      onChange={(nv) => setColorFxParam(i, 'mix', nv)} size={42}
-                    />
-                  </div>
-                )}
-
-                {c.effects.colorFx.type === 'bitcrush' && (
-                  <div className="bf-sound-strip-knobs">
-                    <Knob
-                      label="Bits" value={c.effects.colorFx.bits} min={2} max={16} defaultValue={8}
-                      curve="lin" unit="b" format={(v) => `${Math.round(v)}`}
-                      onChange={(nv) => setColorFxParam(i, 'bits', Math.round(nv))} size={42}
-                    />
-                    <Knob
-                      label="Rate" value={c.effects.colorFx.rate} min={400} max={16000} defaultValue={8000}
-                      curve="exp" unit="Hz"
-                      onChange={(nv) => setColorFxParam(i, 'rate', nv)} size={42}
-                    />
-                    <Knob
-                      label="Mix" value={c.effects.colorFx.mix} min={0} max={1} defaultValue={0.5}
-                      curve="lin" unit="%" format={(v) => `${Math.round(v * 100)}`}
-                      onChange={(nv) => setColorFxParam(i, 'mix', nv)} size={42}
-                    />
-                  </div>
-                )}
-
-                {c.effects.colorFx.type === 'filter' && (
-                  <>
-                    <div className="bf-sound-discrete">
-                      <div className="bf-sound-discrete-label">mode</div>
-                      <div className="bf-sound-discrete-opts">
-                        {(['lp', 'hp', 'bp'] as const).map((m) => (
-                          <button
-                            key={m}
-                            type="button"
-                            className={c.effects.colorFx.type === 'filter' && c.effects.colorFx.mode === m ? 'on' : ''}
-                            onClick={() => setColorFxParam(i, 'mode', m)}
-                          >
-                            {m}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="bf-sound-strip-knobs">
-                      <Knob
-                        label="Cut" value={c.effects.colorFx.cutoff} min={80} max={8000} defaultValue={2000}
-                        curve="exp" unit="Hz"
-                        onChange={(nv) => setColorFxParam(i, 'cutoff', nv)} size={42}
-                      />
-                      <Knob
-                        label="Q" value={c.effects.colorFx.q} min={0.5} max={15} defaultValue={1}
-                        curve="exp" unit="" format={(v) => v.toFixed(1)}
-                        onChange={(nv) => setColorFxParam(i, 'q', nv)} size={42}
-                      />
-                      <Knob
-                        label="Mix" value={c.effects.colorFx.mix} min={0} max={1} defaultValue={1}
-                        curve="lin" unit="%" format={(v) => `${Math.round(v * 100)}`}
-                        onChange={(nv) => setColorFxParam(i, 'mix', nv)} size={42}
-                      />
-                    </div>
-                  </>
-                )}
-              </Disclosure>
-
-              <Disclosure
-                className="bf-sound-strip-disclosure"
-                summaryClassName="bf-sound-strip-section-label"
-                summary="mix"
-              >
-                <div className="bf-sound-strip-knobs">
-                  <Knob
-                    label="Level" value={c.effects.level} min={0} max={1} defaultValue={0.85}
-                    curve="lin" unit="%" format={(v) => `${Math.round(v * 100)}`}
-                    onChange={(nv) => setMixer(i, 'level', nv)} size={48}
-                  />
-                  <Knob
-                    label="Pan" value={c.effects.pan} min={-1} max={1} defaultValue={0}
-                    curve="lin" unit=""
-                    format={(v) => v === 0 ? 'C' : v < 0 ? `L${Math.round(-v * 100)}` : `R${Math.round(v * 100)}`}
-                    onChange={(nv) => setMixer(i, 'pan', nv)} size={48}
-                  />
-                  <Knob
-                    label="Rev" value={c.effects.reverbSend} min={0} max={1} defaultValue={0}
-                    curve="lin" unit="%" format={(v) => `${Math.round(v * 100)}`}
-                    onChange={(nv) => setMixer(i, 'reverbSend', nv)} size={48}
-                  />
-                  <Knob
-                    label="Dly" value={c.effects.delaySend} min={0} max={1} defaultValue={0}
-                    curve="lin" unit="%" format={(v) => `${Math.round(v * 100)}`}
-                    onChange={(nv) => setMixer(i, 'delaySend', nv)} size={48}
-                  />
-                </div>
-              </Disclosure>
-            </div>
-          );
-        })}
+        {channels.map((c, i) => (
+          <ChannelStripCard
+            key={i}
+            index={i}
+            channel={c}
+            canRemove={channels.length > 1}
+            row={sequence[i] ?? []}
+            rowCursor={rowCursors[i] ?? -1}
+            stepsPerBar={stepsPerBar}
+            grouping={grouping}
+            onLabelChange={setChannelLabel}
+            onRemove={removeChannel}
+            onTrigger={trigger}
+            onSubdivisionsChange={setSubdivisions}
+            onSwapArchetype={swapArchetype}
+            onApplyPreset={applyPreset}
+            onSetKnob={setKnob}
+            onSetDiscrete={setDiscrete}
+            onSetColorFxType={setColorFxType}
+            onSetColorFxParam={setColorFxParam}
+            onSetMixer={setMixer}
+          />
+        ))}
         {channels.length < MAX_CHANNELS && (
           <button
             type="button"
