@@ -294,3 +294,28 @@ describe('makeSequencer — handler isolation', () => {
     warn.mockRestore();
   });
 });
+
+describe('makeSequencer — hidden grooveOffsets microtiming', () => {
+  it('shifts main-rate step timestamps by step fraction and cycles across the bar', () => {
+    const clock = fakeClock(0);
+    const { bus, events } = recordedBus();
+    const seq = makeSequencer({ bus, clock: clock.now, scheduleAheadS: 0.55 });
+    // 120 BPM, 16th notes => stepSec = 0.125s
+    seq.setBpm(120);
+    seq.setStepUnit(16);
+    seq.setStepsPerBar(4);
+    seq.setRowCount(1);
+    seq.setSequence([[2, 2, 2, 2]]);
+    seq.setGrooveOffsets([0, 0.1, -0.1, 0.2]);
+    seq.play({ startTime: 0 });
+    seq.tick();
+    const times = events
+      .filter((e): e is Extract<typeof e, { type: 'trigger' }> => e.type === 'trigger')
+      .slice(0, 4)
+      .map((e) => e.when);
+    expect(times[0]).toBeCloseTo(0, 5);
+    expect(times[1]).toBeCloseTo(0.125 + 0.1 * 0.125, 5);
+    expect(times[2]).toBeCloseTo(0.250 - 0.1 * 0.125, 5);
+    expect(times[3]).toBeCloseTo(0.375 + 0.2 * 0.125, 5);
+  });
+});

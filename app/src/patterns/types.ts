@@ -182,6 +182,11 @@ export interface Pattern {
   // shuffle, anywhere in between captures "slightly behind the beat"
   // feels. Practice Mode hydrates the swing slider from this on load.
   swingDefault?: number;
+  /** Optional under-the-hood per-step microtiming offsets in fractions of
+   *  a step (e.g. [-0.10, +0.12]), cycled across the bar for non-isochronous
+   *  grooves like Brazilian samba, Dilla drag, Malian jembe, or Viennese waltz.
+   *  Intentionally invisible in the UI to keep BeatForge uncluttered. */
+  grooveOffsets?: number[];
   relatedIds?: string[];
 
   // Narrative

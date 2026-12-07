@@ -501,6 +501,11 @@
     "relatedIds": [
       "lando",
       "chacarera"
+    ],
+    "grooveOffsets": [
+      0,
+      0.12,
+      0.04
     ]
   },
   {
@@ -601,6 +606,11 @@
     "relatedIds": [
       "festejo",
       "zamba"
+    ],
+    "grooveOffsets": [
+      0,
+      0.13,
+      0.05
     ]
   },
   {

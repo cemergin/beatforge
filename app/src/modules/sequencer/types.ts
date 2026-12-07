@@ -50,6 +50,7 @@ export interface Sequencer {
   setStepUnit(u: 2 | 4 | 8 | 16): void;
   setStepsPerBar(n: number): void;
   setSwing(s: number): void;
+  setGrooveOffsets(offsets: readonly number[] | undefined): void;
   setSequence(seq: Sequence): void;
   setAccents(strong: number, weak: number): void;
   /** Ensure the per-channel scheduler state arrays match `n` rows.

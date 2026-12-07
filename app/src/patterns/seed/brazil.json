@@ -172,7 +172,13 @@
       "bossa-nova",
       "pagode"
     ],
-    "swingDefault": 0.52
+    "swingDefault": 0.52,
+    "grooveOffsets": [
+      0,
+      -0.02,
+      -0.09,
+      -0.12
+    ]
   },
   {
     "id": "samba-reggae",
@@ -272,6 +278,12 @@
       "reggae-one-drop",
       "ijexa",
       "axe"
+    ],
+    "grooveOffsets": [
+      0,
+      0,
+      -0.07,
+      -0.1
     ]
   },
   {
@@ -516,7 +528,13 @@
     "relatedIds": [
       "samba-partido-alto"
     ],
-    "swingDefault": 0.52
+    "swingDefault": 0.52,
+    "grooveOffsets": [
+      0,
+      -0.02,
+      -0.1,
+      -0.14
+    ]
   },
   {
     "id": "pagode",
@@ -1165,7 +1183,13 @@
       "samba-enredo",
       "samba-partido-alto"
     ],
-    "swingDefault": 0.52
+    "swingDefault": 0.52,
+    "grooveOffsets": [
+      0,
+      -0.02,
+      -0.1,
+      -0.14
+    ]
   },
   {
     "id": "samba-de-roda",
@@ -1241,7 +1265,13 @@
       "semba",
       "guaguanco"
     ],
-    "swingDefault": 0.52
+    "swingDefault": 0.52,
+    "grooveOffsets": [
+      0,
+      -0.02,
+      -0.09,
+      -0.12
+    ]
   },
   {
     "id": "capoeira-angola",

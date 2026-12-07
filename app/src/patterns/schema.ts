@@ -152,6 +152,7 @@ export const PatternSchema: z.ZodType<Pattern> = z.object({
   instruments: z.array(z.string()).optional(),
   swingable: z.boolean(),
   swingDefault: z.number().min(0.5).max(1).optional(),
+  grooveOffsets: z.array(z.number().min(-0.45).max(0.45)).optional(),
   relatedIds: z.array(z.string()).optional(),
 
   // Narrative

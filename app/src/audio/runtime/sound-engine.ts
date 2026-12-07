@@ -105,6 +105,7 @@ export class SoundEngine {
   private _grouping: number[] = [16];
   private _sequence: SoundSequence = [];
   private _swing = 0.5;
+  private _grooveOffsets: number[] = [];
   private _strongAmp = 1.0;
   private _weakAmp = 0.55;
   private _masterVolume = 0.85;
@@ -331,6 +332,7 @@ export class SoundEngine {
     sequencer.setStepUnit(this._stepUnit);
     sequencer.setStepsPerBar(this._stepsPerBar);
     sequencer.setSwing(this._swing);
+    sequencer.setGrooveOffsets(this._grooveOffsets);
     sequencer.setAccents(this._strongAmp, this._weakAmp);
     sequencer.setRowCount(strips.length);
     if (this._sequence.length > 0) sequencer.setSequence(this._sequence);
@@ -662,8 +664,10 @@ export class SoundEngine {
     this._stepUnit = p.stepUnit;
     this._stepsPerBar = p.steps;
     this._grouping = p.grouping.length > 0 ? [...p.grouping] : [p.steps];
+    this._grooveOffsets = p.grooveOffsets ? [...p.grooveOffsets] : [];
     this.sequencer?.setStepUnit(p.stepUnit);
     this.sequencer?.setStepsPerBar(p.steps);
+    this.sequencer?.setGrooveOffsets(this._grooveOffsets);
     // Re-apply BPM under the new pattern's stepUnit + denom.
     const denom = parseTimeSigDenom(p.timeSig);
     this.sequencer?.setBpm(quarterFromNatural(this._bpm, denom));

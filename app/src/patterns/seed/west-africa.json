@@ -413,7 +413,12 @@
       "kenkeni"
     ],
     "swingable": false,
-    "story": "Originally played for women returning from fishing trips. Now the first djembe ensemble rhythm taught worldwide — driving, joyful, endlessly danceable."
+    "story": "Originally played for women returning from fishing trips. Now the first djembe ensemble rhythm taught worldwide — driving, joyful, endlessly danceable.",
+    "grooveOffsets": [
+      0,
+      0.14,
+      0.06
+    ]
   },
   {
     "id": "soli",
@@ -495,7 +500,12 @@
       "sangban"
     ],
     "swingable": false,
-    "story": "The initiation rhythm of Malinke Guinea — it accompanies the dance-stories of young people crossing from childhood to adulthood. Sacred in its traditional context."
+    "story": "The initiation rhythm of Malinke Guinea — it accompanies the dance-stories of young people crossing from childhood to adulthood. Sacred in its traditional context.",
+    "grooveOffsets": [
+      0,
+      0.13,
+      0.05
+    ]
   },
   {
     "id": "dununba",
@@ -936,7 +946,12 @@
       "kenkeni"
     ],
     "swingable": false,
-    "story": "The archetypal djembe accompaniment — tones and slaps interlocking over the kenkeni pulse. Mande culture's most traveled rhythmic export."
+    "story": "The archetypal djembe accompaniment — tones and slaps interlocking over the kenkeni pulse. Mande culture's most traveled rhythmic export.",
+    "grooveOffsets": [
+      0,
+      0.14,
+      0.06
+    ]
   },
   {
     "id": "tiriba",

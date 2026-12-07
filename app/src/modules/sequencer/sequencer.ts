@@ -43,6 +43,7 @@ export function makeSequencer(opts: SequencerOptions): Sequencer {
   let strongAmp = 1.0;
   let weakAmp = 0.55;
   let swing = 0.5;
+  let grooveOffsets: number[] = [];
 
   // Per-row scheduler state. Length tracks setRowCount — mutated in
   // place via push/pop so the array references stay stable across
@@ -88,6 +89,11 @@ export function makeSequencer(opts: SequencerOptions): Sequencer {
   };
   const setSwing = (s: number): void => {
     swing = Math.max(0.5, Math.min(0.75, s));
+  };
+  const setGrooveOffsets = (offsets: readonly number[] | undefined): void => {
+    grooveOffsets = offsets && offsets.length > 0
+      ? offsets.map((n) => Math.max(-0.45, Math.min(0.45, n)))
+      : [];
   };
   const setAccents = (s: number, w: number): void => {
     strongAmp = Math.max(0, s);
@@ -243,11 +249,15 @@ export function makeSequencer(opts: SequencerOptions): Sequencer {
       const applySwing = isMainRate && stepUnit !== 4 && swing !== 0.5;
 
       while (nextNoteTimes[ch] < horizon) {
+        const stepIdx = nextIdxs[ch] % ringSteps;
         let tPlay = nextNoteTimes[ch];
         if (applySwing && (nextIdxs[ch] % 2) === 1) {
           tPlay += (swing - 0.5) * 2 * mainStepSec;
         }
-        const stepIdx = nextIdxs[ch] % ringSteps;
+        if (isMainRate && grooveOffsets.length > 0) {
+          const off = grooveOffsets[stepIdx % grooveOffsets.length] ?? 0;
+          tPlay = Math.max(0, tPlay + off * mainStepSec);
+        }
         const v: Step = row[stepIdx] ?? 0;
         if (v > 0) {
           const amp = v === 2 ? strongAmp : weakAmp;
@@ -293,7 +303,7 @@ export function makeSequencer(opts: SequencerOptions): Sequencer {
   };
 
   return {
-    setBpm, setStepUnit, setStepsPerBar, setSwing,
+    setBpm, setStepUnit, setStepsPerBar, setSwing, setGrooveOffsets,
     setSequence, setAccents, setRowCount,
     play, stop,
     running: () => running,

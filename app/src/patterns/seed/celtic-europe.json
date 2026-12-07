@@ -747,7 +747,21 @@
       "guitar"
     ],
     "swingable": false,
-    "story": "The universal 3/4 — one-two-three, one-two-three. Folk waltzes from Scandinavia to Ireland to Bavaria all share the same oom-pah-pah skeleton."
+    "story": "The universal 3/4 — one-two-three, one-two-three. Folk waltzes from Scandinavia to Ireland to Bavaria all share the same oom-pah-pah skeleton.",
+    "grooveOffsets": [
+      0,
+      0,
+      0,
+      0,
+      -0.18,
+      0,
+      0,
+      0,
+      0.06,
+      0,
+      0,
+      0
+    ]
   },
   {
     "id": "mazurka",
