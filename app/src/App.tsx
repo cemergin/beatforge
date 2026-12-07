@@ -300,27 +300,30 @@ export default function App() {
           </a>
           <span className="bf-tag">/{tab}</span>
         </div>
-        <nav className="bf-topnav">
+        <nav className="bf-topnav" aria-label="Mode">
           <button
             className={`bf-chip ${tab === 'practice' ? 'on' : 'ghost'}`}
             onClick={() => switchTab('practice')}
+            aria-current={tab === 'practice' ? 'page' : undefined}
             type="button"
           >
             {t('nav.practice')}
           </button>
           <button
-            className={`bf-chip ${tab === 'library' ? 'on' : 'ghost'}`}
-            onClick={() => switchTab('library')}
-            type="button"
-          >
-            {t('nav.library')}
-          </button>
-          <button
             className={`bf-chip ${tab === 'studio' ? 'on' : 'ghost'}`}
             onClick={() => switchTab('studio')}
+            aria-current={tab === 'studio' ? 'page' : undefined}
             type="button"
           >
             {t('nav.studio')}
+          </button>
+          <button
+            className={`bf-chip ${tab === 'library' ? 'on' : 'ghost'}`}
+            onClick={() => switchTab('library')}
+            aria-current={tab === 'library' ? 'page' : undefined}
+            type="button"
+          >
+            {t('nav.library')}
           </button>
           {/* The MIDI tab is intentionally NOT in the nav. Reachable
               via ?tab=_midi for users who know the URL. */}

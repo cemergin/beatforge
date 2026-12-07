@@ -3925,3 +3925,184 @@ textarea.bf-sound-meta-input {
   color: var(--muted);
   margin-bottom: 4px;
 }
+
+/* ── Visual & Tactile UI Polish (within warm / noir / paper concept) ── */
+
+/* Accessible keyboard focus rings without mouse-click noise */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Tighter header + recessed segmented mode switcher */
+.bf-top {
+  padding: 12px 24px;
+}
+.bf-topnav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--bg-sunk);
+  border: var(--bw-1) solid var(--line);
+}
+.bf-topnav .bf-chip {
+  padding: 5px 14px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.bf-topnav .bf-chip.ghost {
+  border-color: transparent;
+}
+.bf-topnav .bf-chip.ghost:hover {
+  color: var(--fg);
+  background: rgba(128, 128, 128, 0.08);
+}
+.bf-topnav .bf-chip.on {
+  background: var(--fg);
+  color: var(--bg);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+}
+
+/* Pattern card signature beat-group top hairline */
+.bf-pattern-card {
+  position: relative;
+  overflow: hidden;
+  padding-top: calc(var(--sp-6) + 2px);
+}
+.bf-pattern-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--grp-1) 0%,
+    var(--grp-2) 34%,
+    var(--grp-3) 68%,
+    var(--grp-4) 100%
+  );
+  opacity: 0.85;
+}
+
+/* Tactile Play button with subtle live pulse */
+@keyframes bf-play-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--play) 40%, transparent), var(--shadow); }
+  50%      { box-shadow: 0 0 0 6px color-mix(in srgb, var(--play) 0%, transparent), var(--shadow); }
+}
+.bf-play {
+  transition: transform var(--t-fast), filter var(--t-fast), box-shadow var(--t-base);
+}
+.bf-play:hover {
+  filter: brightness(1.06);
+}
+.bf-play:active {
+  transform: translateY(1px) scale(0.99);
+}
+.bf-play.on {
+  animation: bf-play-pulse 2s ease-in-out infinite;
+}
+
+/* Hardware-fader style range sliders across Practice & Studio */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  height: 20px;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--bg-sunk);
+  border: 1px solid var(--line);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -6px;
+  border-radius: var(--r-circle);
+  background: var(--accent);
+  border: 2px solid var(--bg-2);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  transition: transform var(--t-fast), background var(--t-fast);
+}
+input[type="range"]:hover::-webkit-slider-thumb {
+  transform: scale(1.16);
+}
+input[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(1.05);
+  background: var(--fg);
+}
+input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--bg-sunk);
+  border: 1px solid var(--line);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--r-circle);
+  background: var(--accent);
+  border: 2px solid var(--bg-2);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  transition: transform var(--t-fast), background var(--t-fast);
+}
+input[type="range"]:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Clean split footer for PatternStage (metadata left, timer/? /reset right) */
+.bf-grid-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  padding-top: var(--sp-4);
+  border-top: var(--bw-1) solid var(--line);
+  text-align: left;
+}
+
+/* Tactile pad press feedback */
+.bf-cell:active {
+  transform: scale(0.92);
+}
+
+/* Subtle, unobtrusive scrollbars on side rails & pattern lists */
+.bf-left,
+.bf-right,
+.bf-pattern-list {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.bf-left::-webkit-scrollbar,
+.bf-right::-webkit-scrollbar,
+.bf-pattern-list::-webkit-scrollbar {
+  width: 5px;
+}
+.bf-left::-webkit-scrollbar-track,
+.bf-right::-webkit-scrollbar-track,
+.bf-pattern-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.bf-left::-webkit-scrollbar-thumb,
+.bf-right::-webkit-scrollbar-thumb,
+.bf-pattern-list::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: var(--r-pill);
+}

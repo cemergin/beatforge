@@ -552,50 +552,6 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
   return (
     <main className="bf-main">
       <aside className="bf-left">
-        {/* Highlights strip */}
-        {highlights.length > 0 && (
-          <div className="bf-strip">
-            <div className="bf-strip-label">⭐ highlights</div>
-            <div className="bf-strip-chips">
-              {highlights.map((id) => {
-                const p = patternById(id);
-                if (!p) return null;
-                return (
-                  <button
-                    key={id}
-                    className={`bf-strip-chip ${id === patternId ? 'on' : ''}`}
-                    onClick={() => setPatternId(id)}
-                    title={p.name}
-                  >
-                    {p.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-        {recent.length > 1 && (
-          <div className="bf-strip">
-            <div className="bf-strip-label">recent</div>
-            <div className="bf-strip-chips">
-              {recent.slice(0, 8).map((id) => {
-                const p = patternById(id);
-                if (!p) return null;
-                return (
-                  <button
-                    key={id}
-                    className={`bf-strip-chip muted ${id === patternId ? 'on' : ''}`}
-                    onClick={() => setPatternId(id)}
-                    title={p.name}
-                  >
-                    {p.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
         <div className="bf-pattern-card">
           <div className="bf-pattern-head">
             <div className="bf-pattern-name">
@@ -722,6 +678,49 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
             {t('practice.click_button')}
           </button>
         </div>
+
+        {highlights.length > 0 && (
+          <div className="bf-strip">
+            <div className="bf-strip-label">★ starred</div>
+            <div className="bf-strip-chips">
+              {highlights.map((id) => {
+                const p = patternById(id);
+                if (!p) return null;
+                return (
+                  <button
+                    key={id}
+                    className={`bf-strip-chip ${id === patternId ? 'on' : ''}`}
+                    onClick={() => setPatternId(id)}
+                    title={p.name}
+                  >
+                    {p.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {recent.length > 1 && (
+          <div className="bf-strip">
+            <div className="bf-strip-label">recent</div>
+            <div className="bf-strip-chips">
+              {recent.slice(0, 8).map((id) => {
+                const p = patternById(id);
+                if (!p) return null;
+                return (
+                  <button
+                    key={id}
+                    className={`bf-strip-chip muted ${id === patternId ? 'on' : ''}`}
+                    onClick={() => setPatternId(id)}
+                    title={p.name}
+                  >
+                    {p.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {pattern.story && (
           <Disclosure className="bf-story" summary={t('practice.story_disclosure')}>
