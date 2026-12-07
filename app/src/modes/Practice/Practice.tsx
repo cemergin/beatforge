@@ -154,6 +154,8 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
   const [saveOpen, setSaveOpen] = useState(false);
   const [saveName, setSaveName] = useState('');
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [rightTab, setRightTab] = useState<'kit' | 'trainer' | 'feel'>('kit');
+  const [stageFocus, setStageFocus] = useState(false);
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const [practiceSeconds, setPracticeSeconds] = useState(0);
 
@@ -397,13 +399,18 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
         e.preventDefault();
         setShortcutsOpen((v) => !v);
       }
-      if (e.key === 'Escape' && shortcutsOpen) {
-        setShortcutsOpen(false);
+      if (e.key.toLowerCase() === 'f' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        setStageFocus((v) => !v);
+      }
+      if (e.key === 'Escape') {
+        if (shortcutsOpen) setShortcutsOpen(false);
+        else if (stageFocus) setStageFocus(false);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [toggle, patternId, handleTap, setPatternId, setBpm, trainerCfg.step, shortcutsOpen]);
+  }, [toggle, patternId, handleTap, setPatternId, setBpm, trainerCfg.step, shortcutsOpen, stageFocus]);
 
   const curStep = useMemo(() => {
     const firstTrack = Object.keys(pattern.tracks)[0];
@@ -549,26 +556,42 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
     window.setTimeout(() => setShareToast(null), 1800);
   }, [pattern, grouping, hasEdits, t]);
 
+  const origin = session.origin;
+  const meterChanged = pattern.timeSig !== origin.timeSig
+    || pattern.steps !== origin.steps
+    || pattern.stepUnit !== origin.stepUnit;
+  const groupingChanged = grouping.join('+') !== origin.grouping.join('+');
+  const isDirty = session.dirty || groupingChanged;
+  const displayName = meterChanged ? `Custom ${pattern.timeSig}` : pattern.name;
+
+  const revertToOrigin = useCallback(() => {
+    session.loadPattern(origin);
+    setGrouping(origin.grouping.slice());
+    setSaveOpen(false);
+  }, [session, origin]);
+
   return (
-    <main className="bf-main">
+    <main className={`bf-main ${stageFocus ? 'stage-focus' : ''}`}>
       <aside className="bf-left">
-        <div className="bf-pattern-card">
+        <div className={`bf-pattern-card ${isDirty ? 'dirty' : ''}`}>
           <div className="bf-pattern-head">
             <div className="bf-pattern-name">
-              {pattern.name}
-              {session.dirty && (
+              {displayName}
+              {isDirty && (
                 <span
-                  className="bf-pattern-dirty"
+                  className="bf-pattern-dirty-pill"
                   title={t('practice.pattern_dirty_title')}
                   aria-label={t('practice.pattern_dirty')}
-                >*</span>
+                >
+                  {meterChanged ? 'custom' : 'edited'}
+                </span>
               )}
             </div>
             <div className="bf-pattern-head-actions">
               <button
                 className="bf-share-btn"
                 onClick={() => {
-                  setSaveName(session.dirty ? `${pattern.name} (${pattern.timeSig})` : pattern.name);
+                  setSaveName(meterChanged ? `My ${pattern.timeSig} groove` : isDirty ? `${origin.name} (edit)` : pattern.name);
                   setSaveOpen((v) => !v);
                 }}
                 title="Save rhythm to My Rhythms"
@@ -596,7 +619,11 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
               </button>
             </div>
           </div>
-          <div className="bf-pattern-origin">{pattern.origin}</div>
+          <div className="bf-pattern-origin">
+            {isDirty
+              ? `from ${origin.name}${origin.timeSig !== pattern.timeSig ? ` (${origin.timeSig})` : ''}`
+              : pattern.origin}
+          </div>
           <div className="bf-pattern-meta">
             <span className="bf-meta-badge">{pattern.timeSig}</span>
             <span className="bf-meta-badge alt">{grouping.join('+')}</span>
@@ -612,6 +639,29 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
               </button>
             )}
           </div>
+          {isDirty && (
+            <div className="bf-dirty-actions">
+              <button
+                type="button"
+                className="bf-dirty-btn revert"
+                onClick={revertToOrigin}
+                title={`Restore saved/original "${origin.name}" (${origin.timeSig})`}
+              >
+                ↺ Revert to {origin.name}
+              </button>
+              <button
+                type="button"
+                className="bf-dirty-btn save"
+                onClick={() => {
+                  setSaveName(meterChanged ? `My ${pattern.timeSig} groove` : `${origin.name} (edit)`);
+                  setSaveOpen(true);
+                }}
+                title="Save this edited version as a new rhythm"
+              >
+                Save copy
+              </button>
+            </div>
+          )}
           {saveOpen && (
             <form
               className="bf-save-inline"
@@ -722,8 +772,11 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
           </div>
         )}
 
-        {pattern.story && (
-          <Disclosure className="bf-story" summary={t('practice.story_disclosure')}>
+        {pattern.story && !meterChanged && (
+          <Disclosure
+            className="bf-story"
+            summary={isDirty ? `About original (${origin.name})` : t('practice.story_disclosure')}
+          >
             <p>{pattern.story}</p>
           </Disclosure>
         )}
@@ -832,6 +885,37 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
       </aside>
 
       <section className={`bf-grid-wrap ${countingIn ? 'counting-in' : ''}`}>
+        {stageFocus && (
+          <div className="bf-focus-bar" role="toolbar" aria-label="Stage transport">
+            <button
+              type="button"
+              className={`bf-focus-play ${playing ? 'on' : ''}`}
+              onClick={() => void toggle()}
+              title="Play / Stop (Space)"
+            >
+              {playing ? '■ Stop' : '▶ Play'}
+            </button>
+            <div className="bf-focus-title">
+              <strong>{displayName}</strong>
+              <span>{pattern.timeSig} · {grouping.join('+')}</span>
+            </div>
+            <div className="bf-focus-bpm">
+              <button type="button" onClick={() => setBpm((b) => Math.max(30, b - 5))} title="−5 BPM">−5</button>
+              <button type="button" onClick={() => setBpm((b) => Math.max(30, b - 1))} title="−1 BPM">−</button>
+              <span className="bf-focus-bpm-val">{bpm}</span>
+              <button type="button" onClick={() => setBpm((b) => Math.min(400, b + 1))} title="+1 BPM">+</button>
+              <button type="button" onClick={() => setBpm((b) => Math.min(400, b + 5))} title="+5 BPM">+5</button>
+            </div>
+            <button
+              type="button"
+              className="bf-focus-exit"
+              onClick={() => setStageFocus(false)}
+              title="Exit focus mode (F or Esc)"
+            >
+              Exit focus
+            </button>
+          </div>
+        )}
         <PatternStage
           timeSig={pattern.timeSig}
           stepsPerBar={pattern.steps}
@@ -866,6 +950,15 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
               </button>
               <button
                 type="button"
+                className={`bf-focus-trigger ${stageFocus ? 'on' : ''}`}
+                onClick={() => setStageFocus((v) => !v)}
+                title={stageFocus ? 'Exit focus mode (F)' : 'Stage focus mode — full-width visualizer (F)'}
+                aria-label="Toggle stage focus mode"
+              >
+                {stageFocus ? '⤡' : '⤢'}
+              </button>
+              <button
+                type="button"
                 className="bf-shortcuts-trigger"
                 onClick={() => setShortcutsOpen(true)}
                 title="Keyboard shortcuts (?)"
@@ -873,12 +966,12 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
               >
                 ?
               </button>
-              {hasEdits && (
+              {isDirty && (
                 <button
                   type="button"
                   className="bf-reset-edits"
-                  onClick={() => session.loadPattern(seedPattern)}
-                  title={t('practice.reset_title')}
+                  onClick={revertToOrigin}
+                  title={`Revert to ${origin.name}`}
                 >
                   {t('practice.reset_button')}
                 </button>
@@ -889,73 +982,100 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
       </section>
 
       <aside className="bf-right">
-        <Trainer
-          cfg={trainerCfg}
-          setCfg={setTrainerCfg}
-          on={trainerOn}
-          setOn={(next) => {
-            // Turning ON: snap BPM to the trainer's starting tempo and
-            // start playback so the climb begins immediately. Turning
-            // OFF: stop playback so the player can review without the
-            // ramp running silently in the background.
-            setTrainerOn(next);
-            if (next) {
-              setBpm(trainerCfg.from);
-              if (!playing) void toggle();
-            } else if (playing) {
-              void toggle();
-            }
-          }}
-          bar={trainerBar}
-          bpm={bpm}
-          cycleStartMs={trainerCycleStartMs}
-        />
+        <div className="bf-inspector-tabs" role="tablist" aria-label="Practice tools">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={rightTab === 'kit'}
+            className={`bf-inspector-tab ${rightTab === 'kit' ? 'on' : ''}`}
+            onClick={() => setRightTab('kit')}
+          >
+            <span>{t('kit.title')}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={rightTab === 'trainer'}
+            className={`bf-inspector-tab ${rightTab === 'trainer' ? 'on' : ''}`}
+            onClick={() => setRightTab('trainer')}
+          >
+            <span>{t('trainer.title')}</span>
+            {trainerOn && <span className="bf-inspector-pip" aria-label="Active" />}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={rightTab === 'feel'}
+            className={`bf-inspector-tab ${rightTab === 'feel' ? 'on' : ''}`}
+            onClick={() => setRightTab('feel')}
+          >
+            <span>Feel</span>
+            {(countInBars > 0 || (pattern.swingable && swing !== 50)) && (
+              <span className="bf-inspector-pip" aria-label="Modified" />
+            )}
+          </button>
+        </div>
 
-        <KitPanel
-          activeKit={activeKit}
-          onSelect={(k) => {
-            // Picking a kit preset diverges from any saved ensemble
-            // — clear the active marker so the saved row isn't shown
-            // as selected anymore.
-            setActiveEnsembleId(null);
-            if (k === pattern.defaultKit) {
+        {rightTab === 'kit' && (
+          <KitPanel
+            activeKit={activeKit}
+            onSelect={(k) => {
+              setActiveEnsembleId(null);
+              if (k === pattern.defaultKit) {
+                clearKitOverride(pattern.id);
+                setKitOverrideState(null);
+              } else {
+                setKitOverride(pattern.id, k);
+                setKitOverrideState(k);
+              }
+            }}
+            resetTo={kitOverride ? pattern.defaultKit : null}
+            onReset={() => {
+              setActiveEnsembleId(null);
               clearKitOverride(pattern.id);
               setKitOverrideState(null);
-            } else {
-              setKitOverride(pattern.id, k);
-              setKitOverrideState(k);
-            }
-          }}
-          resetTo={kitOverride ? pattern.defaultKit : null}
-          onReset={() => {
-            setActiveEnsembleId(null);
-            clearKitOverride(pattern.id);
-            setKitOverrideState(null);
-          }}
-          savedEnsembles={savedSoundKits}
-          activeSavedId={activeEnsembleId}
-          onSelectSaved={(kit) => {
-            session.setChannels(kit.channels);
-            setActiveEnsembleId(kit.id);
-          }}
-        />
-
-        <CountInPanel countInBars={countInBars} setCountInBars={setCountInBars} />
-
-        {pattern.swingable && <SwingPanel swing={swing} setSwing={setSwing} />}
-
-        <Disclosure
-          className="bf-panel bf-fine-tune-disclosure"
-          summaryClassName="bf-panel-head"
-          summary={<span>{t('accents.title')}</span>}
-        >
-          <AccentsPanel
-            strong={strong}
-            setStrong={setStrong}
-            weak={weak}
-            setWeak={setWeak}
+            }}
+            savedEnsembles={savedSoundKits}
+            activeSavedId={activeEnsembleId}
+            onSelectSaved={(kit) => {
+              session.setChannels(kit.channels);
+              setActiveEnsembleId(kit.id);
+            }}
           />
-        </Disclosure>
+        )}
+
+        {rightTab === 'trainer' && (
+          <Trainer
+            cfg={trainerCfg}
+            setCfg={setTrainerCfg}
+            on={trainerOn}
+            setOn={(next) => {
+              setTrainerOn(next);
+              if (next) {
+                setBpm(trainerCfg.from);
+                if (!playing) void toggle();
+              } else if (playing) {
+                void toggle();
+              }
+            }}
+            bar={trainerBar}
+            bpm={bpm}
+            cycleStartMs={trainerCycleStartMs}
+          />
+        )}
+
+        {rightTab === 'feel' && (
+          <>
+            <CountInPanel countInBars={countInBars} setCountInBars={setCountInBars} />
+            {pattern.swingable && <SwingPanel swing={swing} setSwing={setSwing} />}
+            <AccentsPanel
+              strong={strong}
+              setStrong={setStrong}
+              weak={weak}
+              setWeak={setWeak}
+            />
+          </>
+        )}
       </aside>
 
       {shortcutsOpen && (
@@ -986,6 +1106,7 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
               <div><dt><kbd>[</kbd> / <kbd>]</kbd></dt><dd>Step BPM by trainer increment</dd></div>
               <div><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Load starred rhythm</dd></div>
               <div><dt><kbd>S</kbd></dt><dd>Star / unstar current rhythm</dd></div>
+              <div><dt><kbd>F</kbd></dt><dd>Toggle full-width stage focus</dd></div>
               <div><dt><kbd>?</kbd></dt><dd>Toggle this shortcuts guide</dd></div>
             </dl>
           </div>

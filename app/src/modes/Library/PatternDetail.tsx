@@ -25,7 +25,13 @@ export function PatternDetail({
   const { lang } = useLang();
   const [starred, setStarred] = useState<boolean>(() => isHighlighted(pattern.id));
   const [previewing, setPreviewing] = useState(false);
+  const [previewScale, setPreviewScale] = useState<0.5 | 0.75 | 1>(1);
+  const [previewStep, setPreviewStep] = useState(-1);
   const [shareToast, setShareToast] = useState<string | null>(null);
+  const tempo = useMemo(
+    () => naturalTempo(pattern.bpm.default, pattern.stepUnit, pattern.timeSig),
+    [pattern.bpm.default, pattern.stepUnit, pattern.timeSig],
+  );
 
   // One smart share: short ?pattern=<id> for seed library entries,
   // ?p=<hash> for anything the recipient can't look up themselves.
@@ -48,26 +54,50 @@ export function PatternDetail({
     groove: similarGroove(pattern, PATTERNS, 5),
   }), [pattern]);
 
-  // Stop preview on unmount.
+  // Stop preview on unmount or when switching to a related pattern.
   useEffect(() => {
     return () => {
       engine.stop();
     };
-  }, [engine]);
+  }, [engine, pattern.id]);
+
+  // Animate BeatDots live while previewing so beat 1 + groupings are immediately legible.
+  useEffect(() => {
+    if (!previewing) return;
+    let raf = 0;
+    const tick = () => {
+      setPreviewStep(engine.audibleStep());
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [engine, previewing]);
+
+  const applyPreviewScale = useCallback((scale: 0.5 | 0.75 | 1) => {
+    setPreviewScale(scale);
+    if (previewing) {
+      engine.setNaturalBpm(Math.max(30, Math.round(tempo.value * scale)), tempo.denom);
+    }
+  }, [engine, previewing, tempo]);
 
   const togglePreview = useCallback(async () => {
     await engine.ensureCtx();
     if (previewing) {
       engine.stop();
       setPreviewing(false);
+      setPreviewStep(-1);
     } else {
-      engine.loadPattern(pattern);
-      engine.setBpm(pattern.bpm.default);
+      // Set kit BEFORE loadPattern so reverb send & presets apply cleanly,
+      // and use setNaturalBpm (NOT raw step-BPM!) so previews play at the
+      // true musical tempo instead of 2×–4× too fast.
       engine.setKit(pattern.defaultKit);
+      engine.loadPattern(pattern);
+      engine.setNaturalBpm(Math.max(30, Math.round(tempo.value * previewScale)), tempo.denom);
+      engine.setSwing(pattern.swingable && pattern.swingDefault ? pattern.swingDefault : 0.5);
       engine.start(0);
       setPreviewing(true);
     }
-  }, [engine, pattern, previewing]);
+  }, [engine, pattern, previewing, previewScale, tempo]);
 
   const toggleStar = useCallback(() => {
     const next = toggleHighlight(pattern.id);
@@ -95,7 +125,23 @@ export function PatternDetail({
   const loadHere = (id: string) => {
     engine.stop();
     setPreviewing(false);
+    setPreviewStep(-1);
     onLoadInPractice(id);
+  };
+
+  const openStudioHere = () => {
+    if (!onOpenInStudio) return;
+    engine.stop();
+    setPreviewing(false);
+    setPreviewStep(-1);
+    onOpenInStudio(pattern);
+  };
+
+  const pickRelated = (id: string) => {
+    engine.stop();
+    setPreviewing(false);
+    setPreviewStep(-1);
+    onOpenPattern(id);
   };
 
   const region = REGION_BY_ID[pattern.region];
@@ -144,7 +190,20 @@ export function PatternDetail({
                 <span><span className="bf-play-ico" /> {t('detail.play_preview')}</span>
               )}
             </button>
-            <BeatDots grouping={pattern.grouping} currentStep={-1} size={14} />
+            <div className="bf-detail-speed" role="group" aria-label="Preview speed">
+              {([0.5, 0.75, 1] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  className={`bf-bpm-scale-chip ${previewScale === s ? 'on' : ''}`}
+                  onClick={() => applyPreviewScale(s)}
+                  title={`Preview at ${Math.round(s * 100)}% (${Math.round(tempo.value * s)} BPM)`}
+                >
+                  {Math.round(s * 100)}%
+                </button>
+              ))}
+            </div>
+            <BeatDots grouping={pattern.grouping} currentStep={previewing ? previewStep : -1} size={14} />
           </div>
 
           <div className="bf-detail-meta">
@@ -205,23 +264,23 @@ export function PatternDetail({
             <RelatedRow
               label={t('detail.same_grouping', { grouping: pattern.grouping.join('+') })}
               items={related.grouping}
-              onPick={onOpenPattern}
+              onPick={pickRelated}
             />
             <RelatedRow
               label={t('detail.same_region', { region: region ? localizedRegion(region, lang).short : pattern.region })}
               items={related.region}
-              onPick={onOpenPattern}
+              onPick={pickRelated}
             />
             <RelatedRow
               label={t('detail.similar_groove')}
               items={related.groove}
-              onPick={onOpenPattern}
+              onPick={pickRelated}
             />
             {pattern.relatedIds && pattern.relatedIds.length > 0 && (
               <RelatedRow
                 label={t('detail.hand_curated')}
                 items={pattern.relatedIds.map(patternById).filter((p): p is Pattern => !!p)}
-                onPick={onOpenPattern}
+                onPick={pickRelated}
               />
             )}
           </section>
@@ -229,11 +288,20 @@ export function PatternDetail({
 
         <div className="bf-detail-actions">
           <button
-            className="bf-chip on"
+            className="bf-chip on bf-detail-primary"
             onClick={() => loadHere(pattern.id)}
             type="button"
           >
-            {t('detail.load_practice')}
+            {t('detail.load_practice')} →
+          </button>
+          <button
+            className="bf-chip ghost"
+            onClick={openStudioHere}
+            disabled={!onOpenInStudio}
+            title={onOpenInStudio ? t('detail.studio_hint') : t('detail.studio_disabled')}
+            type="button"
+          >
+            {t('detail.open_studio')} →
           </button>
           <button
             className="bf-chip ghost"
@@ -242,15 +310,6 @@ export function PatternDetail({
             title={t('detail.share_title')}
           >
             {t('detail.share_link')}
-          </button>
-          <button
-            className="bf-chip ghost"
-            onClick={onOpenInStudio ? () => onOpenInStudio(pattern) : undefined}
-            disabled={!onOpenInStudio}
-            title={onOpenInStudio ? t('detail.studio_hint') : t('detail.studio_disabled')}
-            type="button"
-          >
-            {t('detail.open_studio')}
           </button>
         </div>
       </div>

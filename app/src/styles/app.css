@@ -4106,3 +4106,443 @@ input[type="range"]:disabled {
   background: var(--line);
   border-radius: var(--r-pill);
 }
+
+/* ── Calm Declutter Pass: LangDropdown, Tabbed KitPanel, Practice Inspector & Focus Mode, Compact Studio ── */
+
+/* Compact single-button Language Dropdown */
+.bf-langdrop {
+  position: relative;
+}
+.bf-langdrop-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  border: var(--bw-1) solid var(--line);
+  background: var(--bg-sunk);
+  color: var(--fg);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--t-fast), background var(--t-fast);
+}
+.bf-langdrop-trigger:hover,
+.bf-langdrop-trigger.open {
+  border-color: var(--fg);
+  background: var(--bg-2);
+}
+.bf-langdrop-flag { font-size: 14px; line-height: 1; }
+.bf-langdrop-code { letter-spacing: 0.04em; }
+.bf-langdrop-caret { font-size: 10px; color: var(--muted); }
+.bf-langdrop-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 500;
+  min-width: 148px;
+  padding: 4px;
+  border-radius: var(--r-md);
+  border: var(--bw-1) solid var(--line);
+  background: var(--bg-2);
+  box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bf-footer .bf-langdrop-menu {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+.bf-langdrop-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  font-family: var(--sans);
+  font-size: var(--fs-sm);
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+}
+.bf-langdrop-item:hover {
+  background: var(--bg-sunk);
+}
+.bf-langdrop-item.on {
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+/* Tabbed KitPanel */
+.bf-kit-active-pill {
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  background: var(--bg-sunk);
+  color: var(--fg);
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+}
+.bf-kit-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: 3px;
+  margin-bottom: 10px;
+  border-radius: var(--r-md);
+  background: var(--bg-sunk);
+  border: var(--bw-1) solid var(--line);
+}
+.bf-kit-tab {
+  position: relative;
+  padding: 4px 4px;
+  border-radius: var(--r-sm);
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  color: var(--muted);
+  text-align: center;
+  cursor: pointer;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.bf-kit-tab:hover { color: var(--fg); }
+.bf-kit-tab.on {
+  background: var(--bg-2);
+  color: var(--fg);
+  box-shadow: var(--shadow);
+}
+.bf-kit-tab.has-active::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: var(--r-circle);
+  background: var(--accent);
+}
+
+/* Practice Right Inspector Tabs (Kit | Trainer | Feel) */
+.bf-inspector-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-md);
+  background: var(--bg-sunk);
+  border: var(--bw-1) solid var(--line);
+}
+.bf-inspector-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.bf-inspector-tab:hover { color: var(--fg); }
+.bf-inspector-tab.on {
+  background: var(--bg-2);
+  color: var(--fg);
+  box-shadow: var(--shadow);
+}
+.bf-inspector-pip {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-circle);
+  background: var(--accent);
+}
+
+/* Practice Stage Focus Mode (full-width visualizer for instrument practice) */
+.bf-main.stage-focus {
+  grid-template-columns: 1fr;
+  max-width: 1100px;
+  width: 100%;
+  margin: 0 auto;
+}
+.bf-main.stage-focus .bf-left,
+.bf-main.stage-focus .bf-right {
+  display: none;
+}
+.bf-focus-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-5);
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  background: var(--bg-sunk);
+  border: var(--bw-1) solid var(--line);
+}
+.bf-focus-play {
+  padding: 6px 14px;
+  border-radius: var(--r-pill);
+  background: var(--play);
+  color: #fff;
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.bf-focus-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--fs-md);
+}
+.bf-focus-title span {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.bf-focus-bpm {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--mono);
+}
+.bf-focus-bpm button {
+  padding: 3px 7px;
+  border-radius: var(--r-pill);
+  background: var(--bg-2);
+  border: var(--bw-1) solid var(--line);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--fg);
+  cursor: pointer;
+}
+.bf-focus-bpm button:hover {
+  border-color: var(--fg);
+}
+.bf-focus-bpm-val {
+  min-width: 3.5ch;
+  text-align: center;
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.bf-focus-exit {
+  padding: 5px 10px;
+  border-radius: var(--r-pill);
+  border: var(--bw-1) solid var(--line);
+  background: var(--bg-2);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.bf-focus-exit:hover {
+  color: var(--fg);
+  border-color: var(--fg);
+}
+.bf-focus-trigger {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-circle);
+  border: var(--bw-1) solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.bf-focus-trigger:hover,
+.bf-focus-trigger.on {
+  border-color: var(--accent);
+  color: var(--fg);
+}
+
+/* Compact Studio Transport Bar + Collapsible Utility Tray */
+.bf-studio-compact-hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+}
+.bf-studio-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: var(--r-lg);
+  background: var(--bg-2);
+  border: var(--bw-1) solid var(--line);
+  box-shadow: var(--shadow);
+}
+.bf-studio-bar-left,
+.bf-studio-bar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+.bf-studio-compact-hero .bf-sound-title {
+  font-size: var(--fs-xl);
+  margin: 0;
+}
+.bf-studio-quick-name {
+  width: 148px;
+}
+.bf-studio-tray-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--bg-sunk);
+  border: var(--bw-1) solid var(--line);
+}
+.bf-studio-tray-tab {
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.bf-studio-tray-tab:hover { color: var(--fg); }
+.bf-studio-tray-tab.on {
+  background: var(--fg);
+  color: var(--bg);
+}
+.bf-studio-tray {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: 12px 14px;
+  border-radius: var(--r-lg);
+  background: var(--bg-2);
+  border: var(--bw-1) solid var(--line);
+  box-shadow: var(--shadow);
+}
+.bf-studio-info-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+.bf-studio-info-head .bf-sound-sub {
+  margin: 0;
+}
+
+/* ── Dirty / Modified Pattern Card State ── */
+.bf-pattern-card.dirty {
+  border-style: dashed;
+  border-color: var(--accent);
+}
+.bf-pattern-dirty-pill {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 6px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent-strong, var(--accent));
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+.bf-dirty-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-3);
+  border-top: var(--bw-1) dashed var(--line);
+}
+.bf-dirty-btn {
+  padding: 5px 9px;
+  border-radius: var(--r-sm);
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--t-fast), background var(--t-fast), color var(--t-fast);
+}
+.bf-dirty-btn.revert {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: var(--bw-1) solid var(--line);
+  background: var(--bg-sunk);
+  color: var(--fg);
+  text-align: left;
+}
+.bf-dirty-btn.revert:hover {
+  border-color: var(--fg);
+}
+.bf-dirty-btn.save {
+  border: var(--bw-1) solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  white-space: nowrap;
+}
+.bf-dirty-btn.save:hover {
+  filter: brightness(1.06);
+}
+
+/* ── Library Preview Speed Chips & Direct Card Handoffs ── */
+.bf-detail-speed {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.bf-lib-tile-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: var(--bw-1) solid var(--line);
+}
+.bf-tile-act {
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  border: var(--bw-1) solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+}
+.bf-tile-act:hover {
+  border-color: var(--fg);
+  color: var(--fg);
+}
+.bf-tile-act.primary {
+  background: var(--bg-sunk);
+  color: var(--fg);
+}
+.bf-tile-act.primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}

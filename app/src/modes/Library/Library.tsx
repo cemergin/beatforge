@@ -417,6 +417,8 @@ export function Library({ engine, onLoadInPractice, onOpenInStudio }: Props) {
                       starred={highlights.includes(p.id)}
                       onClick={openDetail}
                       onToggleStar={onToggleStar}
+                      onPractice={onLoadInPractice}
+                      onStudio={onOpenInStudio}
                     />
                   </div>
                 ))}
@@ -509,6 +511,8 @@ export function Library({ engine, onLoadInPractice, onOpenInStudio }: Props) {
                             starred={highlights.includes(p.id)}
                             onClick={openDetail}
                             onToggleStar={onToggleStar}
+                            onPractice={onLoadInPractice}
+                            onStudio={onOpenInStudio}
                           />
                         ))}
                       </div>

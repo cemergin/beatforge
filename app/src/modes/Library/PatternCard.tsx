@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import type { Pattern } from '../../patterns/types';
+import { KIT_LABELS, type Pattern } from '../../patterns/types';
 import { BeatDots } from '../../components/BeatDots';
 import { naturalTempo } from '../../audio/tempo';
 import { REGION_BY_ID } from './regions';
@@ -9,6 +9,8 @@ interface Props {
   starred?: boolean;
   onClick?: (id: string) => void;
   onToggleStar?: (id: string) => void;
+  onPractice?: (id: string) => void;
+  onStudio?: (pattern: Pattern) => void;
 }
 
 // Memoized — Library re-renders on every keystroke in search /
@@ -16,7 +18,7 @@ interface Props {
 // callback identities, all 36 cards re-render every time even
 // though only one or two might actually need to. Library passes
 // stable useCallback'd onClick + onToggleStar.
-function PatternCardImpl({ pattern, starred, onClick, onToggleStar }: Props) {
+function PatternCardImpl({ pattern, starred, onClick, onToggleStar, onPractice, onStudio }: Props) {
   const region = REGION_BY_ID[pattern.region];
   const tempo = naturalTempo(pattern.bpm.default, pattern.stepUnit, pattern.timeSig);
   return (
@@ -73,8 +75,44 @@ function PatternCardImpl({ pattern, starred, onClick, onToggleStar }: Props) {
         >
           {region?.short ?? pattern.region}
         </span>
-        <span className="bf-meta-badge alt">{pattern.defaultKit}</span>
+        <span className="bf-meta-badge alt">{KIT_LABELS[pattern.defaultKit] ?? pattern.defaultKit}</span>
       </div>
+      {(onPractice || onStudio) && (
+        <div className="bf-lib-tile-actions">
+          {onPractice && (
+            <span
+              role="button"
+              tabIndex={0}
+              className="bf-tile-act primary"
+              onClick={(e) => { e.stopPropagation(); onPractice(pattern.id); }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault(); e.stopPropagation(); onPractice(pattern.id);
+                }
+              }}
+              title="Open directly in Practice"
+            >
+              Practice →
+            </span>
+          )}
+          {onStudio && (
+            <span
+              role="button"
+              tabIndex={0}
+              className="bf-tile-act"
+              onClick={(e) => { e.stopPropagation(); onStudio(pattern); }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault(); e.stopPropagation(); onStudio(pattern);
+                }
+              }}
+              title="Open directly in Studio"
+            >
+              Studio →
+            </span>
+          )}
+        </div>
+      )}
     </button>
   );
 }

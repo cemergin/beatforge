@@ -36,8 +36,6 @@ import type { Genre, RegionId } from '../../patterns/types';
 import { getMasterVolume, readStorage, setMasterVolume as persistMasterVolume, writeStorage } from '../../lib/storage';
 import { SpectrumAnalyzer } from './SpectrumAnalyzer';
 import { BpmInput } from '../../components/BpmInput';
-import { Disclosure } from '../../components/Disclosure';
-import { BeatDots } from '../../components/BeatDots';
 import { PatternStage, type GridView } from '../../components/PatternStage';
 import {
   GENRE_OPTIONS,
@@ -218,6 +216,10 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
   const [savedId, setSavedId] = useState<string | null>(null);
   const [savedList, setSavedList] = useState<StudioPatternListItem[]>([]);
   const [toast, setToast] = useState<string | null>(null);
+  const [studioTray, setStudioTray] = useState<'presets' | 'mix' | 'info' | null>(null);
+  const toggleTray = useCallback((tab: 'presets' | 'mix' | 'info') => {
+    setStudioTray((cur) => (cur === tab ? null : tab));
+  }, []);
   // Pattern-shape metadata that ships with each save into IDB so the
   // pattern shows up in Library alongside seeds. Defaults are
   // intentionally generic; the user can refine via the metadata
@@ -924,410 +926,401 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
     <main className="bf-sound-page">
       {showSpectrum && <SpectrumAnalyzer engine={engine} />}
 
-      <header className="bf-sound-hero">
-        <div className="bf-sound-title-row">
-          <h1 className="bf-sound-title">Studio</h1>
-          {onOpenPractice && (
+      <header className="bf-sound-hero bf-studio-compact-hero">
+        <div className="bf-studio-bar" role="toolbar" aria-label="Studio transport">
+          <div className="bf-studio-bar-left">
+            <h1 className="bf-sound-title">Studio</h1>
+            {onOpenPractice && (
+              <button
+                type="button"
+                className="bf-handoff-btn"
+                onClick={onOpenPractice}
+                title="Practice this pattern with current sounds (keeps playing)"
+              >
+                ← Practice
+              </button>
+            )}
             <button
               type="button"
-              className="bf-handoff-btn"
-              onClick={onOpenPractice}
-              title="Practice this pattern with current sounds (keeps playing)"
+              className={`bf-transport-play bf-transport-play-hero ${isPlaying ? 'on' : ''}`}
+              onClick={() => void onPlayToggle()}
+              aria-label={isPlaying ? 'Stop' : 'Play'}
+              title={isPlaying ? 'Stop (Space)' : 'Play (Space)'}
             >
-              ← Practice
+              {isPlaying ? '■' : '▶'}
             </button>
-          )}
-          <button
-            type="button"
-            className={`bf-transport-play bf-transport-play-hero ${isPlaying ? 'on' : ''}`}
-            onClick={() => void onPlayToggle()}
-            aria-label={isPlaying ? 'Stop' : 'Play'}
-            title={isPlaying ? 'Stop (Space)' : 'Play (Space)'}
-          >
-            {isPlaying ? '■' : '▶'}
-          </button>
-          {currentBar > 0 && (
-            <span className="bf-transport-bar-counter" aria-label="Current bar">bar {currentBar}</span>
-          )}
-          <div className="bf-sound-volume" title="Master volume — post-everything output level">
-            <span className="bf-sound-volume-ico" aria-hidden="true">
-              {masterVolume === 0 ? '🔇' : masterVolume < 0.35 ? '🔈' : masterVolume < 0.7 ? '🔉' : '🔊'}
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={Math.round(masterVolume * 100)}
-              onChange={(e) => setMasterVolume(Number(e.target.value) / 100)}
-              aria-label="Master volume"
-            />
-          </div>
-          <button
-            type="button"
-            className={`bf-spectrum-toggle ${showSpectrum ? 'on' : ''}`}
-            onClick={() => setShowSpectrum((v) => !v)}
-            title="Show / hide the spectrum readout"
-            aria-pressed={showSpectrum}
-          >
-            {showSpectrum ? 'hide spectrum' : 'show spectrum'}
-          </button>
-        </div>
-
-        <p className="bf-sound-sub">{t('studio.intro')}</p>
-
-        {/* Top control bar — BPM, tap, count-in, swing. Meter, grouping,
-            and grid view live in the shared PatternStage below so Studio
-            and Practice have the exact same beat-organization UI. */}
-        <div className="bf-sound-topbar" role="toolbar" aria-label="Studio transport">
-          <div className="bf-feel-control">
-            <span className="bf-feel-label">bpm</span>
             <div className="bf-sound-bpm-row">
               <BpmInput bpm={bpm} setBpm={setBpm} className="bf-sound-bpm-input" />
               <button type="button" className="bf-transport-tap" onClick={onTap} title="Tap tempo (T)">tap</button>
             </div>
-          </div>
-          <div className="bf-feel-control">
-            <span className="bf-feel-label">count-in</span>
-            <div className="bf-feel-pills">
-              {[0, 1, 2, 4].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  className={`bf-feel-pill ${countInBars === n ? 'on' : ''}`}
-                  onClick={() => setCountInBars(n)}
-                >
-                  {n === 0 ? 'off' : `${n}b`}
-                </button>
-              ))}
+            {currentBar > 0 && (
+              <span className="bf-transport-bar-counter" aria-label="Current bar">bar {currentBar}</span>
+            )}
+            <div className="bf-sound-volume" title="Master volume — post-everything output level">
+              <span className="bf-sound-volume-ico" aria-hidden="true">
+                {masterVolume === 0 ? '🔇' : masterVolume < 0.35 ? '🔈' : masterVolume < 0.7 ? '🔉' : '🔊'}
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={Math.round(masterVolume * 100)}
+                onChange={(e) => setMasterVolume(Number(e.target.value) / 100)}
+                aria-label="Master volume"
+              />
             </div>
           </div>
-          <div className={`bf-feel-control ${(meter.stepUnit === 2 || meter.stepUnit === 4) ? 'disabled' : ''}`}>
-            <span className="bf-feel-label">swing {Math.round(swing * 100)}%</span>
+
+          <div className="bf-studio-bar-right">
             <input
-              type="range" min={0.5} max={0.67} step={0.01}
-              value={swing}
-              disabled={(meter.stepUnit === 2 || meter.stepUnit === 4)}
-              onChange={(e) => setSwing(Number(e.target.value))}
-              aria-label="Swing"
+              className="bf-sound-name bf-studio-quick-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Pattern name"
+              aria-label="Pattern name"
             />
+            <button
+              type="button"
+              className="bf-sound-saveBtn bf-sound-saveBtn-primary"
+              onClick={() => void onSave()}
+              title={savedId ? 'Update saved pattern (beat + sounds)' : 'Save the beat plus the current sounds'}
+            >
+              {savedId ? 'update' : 'save'}
+            </button>
+            {toast && <span className="bf-sound-toast">{toast}</span>}
+
+            <div className="bf-studio-tray-tabs" role="tablist" aria-label="Studio drawers">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={studioTray === 'presets'}
+                className={`bf-studio-tray-tab ${studioTray === 'presets' ? 'on' : ''}`}
+                onClick={() => toggleTray('presets')}
+              >
+                Presets
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={studioTray === 'mix'}
+                className={`bf-studio-tray-tab ${studioTray === 'mix' ? 'on' : ''}`}
+                onClick={() => toggleTray('mix')}
+              >
+                Mix &amp; FX
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={studioTray === 'info'}
+                className={`bf-studio-tray-tab ${studioTray === 'info' ? 'on' : ''}`}
+                onClick={() => toggleTray('info')}
+              >
+                Info
+              </button>
+            </div>
           </div>
         </div>
+
+        {studioTray === 'presets' && (
+          <div className="bf-studio-tray">
+            <div className="bf-sound-patternbar bf-sound-kitbar bf-sound-kitbar-secondary">
+              <span className="bf-sound-bar-tag" title="Saves only the 5 channel voices — reusable across patterns.">
+                ensemble <span className="bf-sound-bar-hint">(sounds only)</span>
+              </span>
+              <select
+                className="bf-sound-kit-preset"
+                value=""
+                onChange={(e) => {
+                  const kit = e.target.value as KitId;
+                  if (!kit) return;
+                  session.setKit(kit);
+                  setKitName(`${KIT_LABELS[kit]} kit`);
+                  setSavedKitId(null);
+                  e.target.value = '';
+                }}
+                title="Load a default ensemble as a starting point"
+                aria-label="Load default ensemble"
+              >
+                <option value="">load kit…</option>
+                {KIT_GROUPS.map((g) => (
+                  <optgroup key={g.label} label={g.label}>
+                    {g.kits.map((k) => (
+                      <option key={k} value={k}>{KIT_LABELS[k]}</option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+              <input
+                className="bf-sound-name"
+                type="text"
+                value={kitName}
+                onChange={(e) => setKitName(e.target.value)}
+                placeholder="Ensemble name"
+                aria-label="Ensemble name"
+              />
+              <button
+                type="button"
+                className="bf-sound-saveBtn bf-sound-saveBtn-secondary"
+                onClick={() => void onSaveKit()}
+                title={savedKitId ? 'Update saved sounds — beat is unaffected' : 'Save the 5 channel voices for reuse across patterns'}
+              >
+                {savedKitId ? 'update sounds' : 'save sounds'}
+              </button>
+              <div className="bf-sound-savedlist" role="list">
+                {savedKitList.length === 0 && (
+                  <span className="bf-sound-savedempty">no saved ensembles yet</span>
+                )}
+                {savedKitList.map((k) => (
+                  <span
+                    key={k.id}
+                    role="listitem"
+                    className={`bf-sound-savedchip ${k.id === savedKitId ? 'on' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      className="bf-sound-savedchip-load"
+                      onClick={() => loadSavedKit(k)}
+                      title={`Load ensemble — ${k.channels.map((c) => c.label).join(', ')}`}
+                    >
+                      {k.name}
+                    </button>
+                    <button
+                      type="button"
+                      className="bf-sound-savedchip-del"
+                      onClick={() => void onDeleteSavedKit(k.id)}
+                      title="Delete"
+                      aria-label={`Delete ensemble ${k.name}`}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="bf-sound-patternbar bf-sound-patternbar-primary">
+              <span className="bf-sound-bar-tag" title="Saves the beat AND the current sounds. Use this to save your work.">
+                patterns <span className="bf-sound-bar-hint">(beat + sounds)</span>
+              </span>
+              <button
+                type="button"
+                className="bf-sound-newBtn"
+                onClick={onNewBlank}
+                title="New blank pattern"
+              >
+                + new blank
+              </button>
+              <div className="bf-sound-savedlist" role="list">
+                {savedList.length === 0 && (
+                  <span className="bf-sound-savedempty">no saved patterns yet</span>
+                )}
+                {savedList.map((p) => (
+                  <span
+                    key={p.id}
+                    role="listitem"
+                    className={`bf-sound-savedchip ${p.id === savedId ? 'on' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      className="bf-sound-savedchip-load"
+                      onClick={() => loadSavedPattern(p)}
+                      title={`Load — ${p.bpm} BPM, ${p.grouping.join('+')}`}
+                    >
+                      {p.name}
+                    </button>
+                    <button
+                      type="button"
+                      className="bf-sound-savedchip-del"
+                      onClick={() => void onDeleteSaved(p.id)}
+                      title="Delete"
+                      aria-label={`Delete ${p.name}`}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {studioTray === 'mix' && (
+          <div className="bf-studio-tray">
+            <div className="bf-sound-feelbar">
+              <div className="bf-feel-control">
+                <span className="bf-feel-label">count-in</span>
+                <div className="bf-feel-pills">
+                  {[0, 1, 2, 4].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      className={`bf-feel-pill ${countInBars === n ? 'on' : ''}`}
+                      onClick={() => setCountInBars(n)}
+                    >
+                      {n === 0 ? 'off' : `${n}b`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className={`bf-feel-control ${(meter.stepUnit === 2 || meter.stepUnit === 4) ? 'disabled' : ''}`}>
+                <span className="bf-feel-label">swing {Math.round(swing * 100)}%</span>
+                <input
+                  type="range" min={0.5} max={0.67} step={0.01}
+                  value={swing}
+                  disabled={(meter.stepUnit === 2 || meter.stepUnit === 4)}
+                  onChange={(e) => setSwing(Number(e.target.value))}
+                  aria-label="Swing"
+                />
+              </div>
+              <span className="bf-feel-divider" />
+              <div className="bf-feel-control">
+                <span className="bf-feel-label">strong {Math.round(strongAmp * 100)}%</span>
+                <input
+                  type="range" min={0} max={1.5} step={0.05}
+                  value={strongAmp}
+                  onChange={(e) => setStrongAmp(Number(e.target.value))}
+                  aria-label="Strong accent amp"
+                />
+              </div>
+              <div className="bf-feel-control">
+                <span className="bf-feel-label">weak {Math.round(weakAmp * 100)}%</span>
+                <input
+                  type="range" min={0} max={1.5} step={0.05}
+                  value={weakAmp}
+                  onChange={(e) => setWeakAmp(Number(e.target.value))}
+                  aria-label="Weak accent amp"
+                />
+              </div>
+              <span className="bf-feel-divider" />
+              <div className="bf-feel-control">
+                <span className="bf-feel-label">dry {Math.round(dryLevel * 100)}%</span>
+                <input
+                  type="range" min={0} max={1} step={0.01}
+                  value={dryLevel}
+                  onChange={(e) => setDryLevel(Number(e.target.value))}
+                  aria-label="Dry-bus level"
+                />
+              </div>
+              <div className="bf-feel-control">
+                <span className="bf-feel-label">rev {Math.round(reverbWet * 100)}%</span>
+                <input
+                  type="range" min={0} max={1} step={0.01}
+                  value={reverbWet}
+                  onChange={(e) => setReverbWet(Number(e.target.value))}
+                  aria-label="Master reverb wet"
+                />
+              </div>
+              <div className="bf-feel-control">
+                <span className="bf-feel-label">dly {Math.round(delayWet * 100)}%</span>
+                <input
+                  type="range" min={0} max={1} step={0.01}
+                  value={delayWet}
+                  onChange={(e) => setDelayWet(Number(e.target.value))}
+                  aria-label="Master delay wet"
+                />
+              </div>
+            </div>
+            <MasterFxDetails
+              reverbSize={reverbSize}
+              reverbDecay={reverbDecay}
+              delayTime={delayTime}
+              delayFeedback={delayFeedback}
+              onReverbSize={setReverbSize}
+              onReverbDecay={setReverbDecay}
+              onDelayTime={setDelayTime}
+              onDelayFeedback={setDelayFeedback}
+            />
+          </div>
+        )}
+
+        {studioTray === 'info' && (
+          <div className="bf-studio-tray">
+            <div className="bf-studio-info-head">
+              <p className="bf-sound-sub">{t('studio.intro')}</p>
+              <button
+                type="button"
+                className={`bf-spectrum-toggle ${showSpectrum ? 'on' : ''}`}
+                onClick={() => setShowSpectrum((v) => !v)}
+                title="Show / hide the spectrum readout"
+                aria-pressed={showSpectrum}
+              >
+                {showSpectrum ? 'hide spectrum' : 'show spectrum'}
+              </button>
+            </div>
+            <div className="bf-sound-feelbar bf-sound-meta-feelbar">
+              <label className="bf-feel-control">
+                <span className="bf-feel-label">region</span>
+                <select
+                  className="bf-sound-meta-input"
+                  value={patternRegion}
+                  onChange={(e) => setPatternRegion(e.target.value as RegionId)}
+                >
+                  {REGION_OPTIONS.map((r) => (
+                    <option key={r} value={r}>{r}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="bf-feel-control">
+                <span className="bf-feel-label">genre</span>
+                <select
+                  className="bf-sound-meta-input"
+                  value={patternGenre}
+                  onChange={(e) => setPatternGenre(e.target.value as Genre)}
+                >
+                  {GENRE_OPTIONS.map((g) => (
+                    <option key={g} value={g}>{g}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="bf-feel-control">
+                <span className="bf-feel-label">default kit</span>
+                <select
+                  className="bf-sound-meta-input"
+                  value={defaultKit}
+                  onChange={(e) => setDefaultKitState(e.target.value as KitId)}
+                >
+                  {ALL_KITS.map((k) => (
+                    <option key={k} value={k}>{KIT_LABELS[k]}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="bf-feel-control bf-sound-meta-toggle">
+                <input
+                  type="checkbox"
+                  checked={swingable}
+                  onChange={(e) => setSwingable(e.target.checked)}
+                />
+                <span className="bf-feel-label">swingable</span>
+              </label>
+              <label className="bf-feel-control bf-feel-grow">
+                <span className="bf-feel-label">tags</span>
+                <input
+                  className="bf-sound-meta-input"
+                  type="text"
+                  value={patternTags.join(', ')}
+                  onChange={(e) => setPatternTags(
+                    e.target.value.split(',').map((t) => t.trim()).filter(Boolean),
+                  )}
+                  placeholder="house, four-on-floor"
+                />
+              </label>
+              <label className="bf-feel-control bf-feel-fullrow">
+                <span className="bf-feel-label">story</span>
+                <textarea
+                  className="bf-sound-meta-input"
+                  rows={2}
+                  value={patternStory}
+                  onChange={(e) => setPatternStory(e.target.value)}
+                  placeholder="Where this rhythm comes from, what to listen for…"
+                />
+              </label>
+            </div>
+          </div>
+        )}
       </header>
 
       <section className="bf-sound-sequencer">
-        <div className="bf-sound-patternbar bf-sound-kitbar bf-sound-kitbar-secondary">
-          <span className="bf-sound-bar-tag" title="Saves only the 5 channel voices — reusable across patterns.">
-            ensemble <span className="bf-sound-bar-hint">(sounds only)</span>
-          </span>
-          <select
-            className="bf-sound-kit-preset"
-            value=""
-            onChange={(e) => {
-              const kit = e.target.value as KitId;
-              if (!kit) return;
-              session.setKit(kit);
-              setKitName(`${KIT_LABELS[kit]} kit`);
-              setSavedKitId(null);
-              e.target.value = '';
-            }}
-            title="Load a default ensemble as a starting point"
-            aria-label="Load default ensemble"
-          >
-            <option value="">load preset…</option>
-            {KIT_GROUPS.map((g) => (
-              <optgroup key={g.label} label={g.label}>
-                {g.kits.map((k) => (
-                  <option key={k} value={k}>{KIT_LABELS[k]}</option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-          <input
-            className="bf-sound-name"
-            type="text"
-            value={kitName}
-            onChange={(e) => setKitName(e.target.value)}
-            placeholder="Ensemble name"
-            aria-label="Ensemble name"
-          />
-          <button
-            type="button"
-            className="bf-sound-saveBtn bf-sound-saveBtn-secondary"
-            onClick={() => void onSaveKit()}
-            title={savedKitId ? 'Update saved sounds — beat is unaffected' : 'Save the 5 channel voices for reuse across patterns'}
-          >
-            {savedKitId ? 'update sounds' : 'save sounds'}
-          </button>
-          <div className="bf-sound-savedlist" role="list">
-            {savedKitList.length === 0 && (
-              <span className="bf-sound-savedempty">no saved ensembles yet</span>
-            )}
-            {savedKitList.map((k) => (
-              <span
-                key={k.id}
-                role="listitem"
-                className={`bf-sound-savedchip ${k.id === savedKitId ? 'on' : ''}`}
-              >
-                <button
-                  type="button"
-                  className="bf-sound-savedchip-load"
-                  onClick={() => loadSavedKit(k)}
-                  title={`Load ensemble — ${k.channels.map((c) => c.label).join(', ')}`}
-                >
-                  {k.name}
-                </button>
-                <button
-                  type="button"
-                  className="bf-sound-savedchip-del"
-                  onClick={() => void onDeleteSavedKit(k.id)}
-                  title="Delete"
-                  aria-label={`Delete ensemble ${k.name}`}
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <div className="bf-sound-patternbar bf-sound-patternbar-primary">
-          <span className="bf-sound-bar-tag" title="Saves the beat AND the current sounds. Use this to save your work.">
-            pattern <span className="bf-sound-bar-hint">(beat + sounds)</span>
-          </span>
-          <input
-            className="bf-sound-name"
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Pattern name"
-            aria-label="Pattern name"
-          />
-          <button
-            type="button"
-            className="bf-sound-saveBtn bf-sound-saveBtn-primary"
-            onClick={() => void onSave()}
-            title={savedId ? 'Update saved pattern (beat + sounds)' : 'Save the beat plus the current sounds'}
-          >
-            {savedId ? 'update pattern' : 'save pattern'}
-          </button>
-          <button
-            type="button"
-            className="bf-sound-newBtn"
-            onClick={onNewBlank}
-            title="New blank pattern"
-          >
-            new
-          </button>
-          <div className="bf-sound-savedlist" role="list">
-            {savedList.length === 0 && (
-              <span className="bf-sound-savedempty">no saved patterns yet</span>
-            )}
-            {savedList.map((p) => (
-              <span
-                key={p.id}
-                role="listitem"
-                className={`bf-sound-savedchip ${p.id === savedId ? 'on' : ''}`}
-              >
-                <button
-                  type="button"
-                  className="bf-sound-savedchip-load"
-                  onClick={() => loadSavedPattern(p)}
-                  title={`Load — ${p.bpm} BPM, ${p.grouping.join('+')}`}
-                >
-                  {p.name}
-                </button>
-                <button
-                  type="button"
-                  className="bf-sound-savedchip-del"
-                  onClick={() => void onDeleteSaved(p.id)}
-                  title="Delete"
-                  aria-label={`Delete ${p.name}`}
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-          </div>
-          {toast && <span className="bf-sound-toast">{toast}</span>}
-        </div>
-
-        {/* Metadata disclosure — region / genre / tags / story / kit
-            ride along with the saved pattern so it appears properly
-            in Library. Defaults are sensible for "I just made this";
-            users can refine before saving. */}
-        <Disclosure
-          className="bf-sound-meta bf-sound-disclosure-row"
-          summaryClassName="bf-sound-meta-head bf-sound-disclosure-head"
-          summary={<span className="bf-feel-label">metadata</span>}
-        >
-          <div className="bf-sound-feelbar bf-sound-meta-feelbar">
-            <label className="bf-feel-control">
-              <span className="bf-feel-label">region</span>
-              <select
-                className="bf-sound-meta-input"
-                value={patternRegion}
-                onChange={(e) => setPatternRegion(e.target.value as RegionId)}
-              >
-                {REGION_OPTIONS.map((r) => (
-                  <option key={r} value={r}>{r}</option>
-                ))}
-              </select>
-            </label>
-            <label className="bf-feel-control">
-              <span className="bf-feel-label">genre</span>
-              <select
-                className="bf-sound-meta-input"
-                value={patternGenre}
-                onChange={(e) => setPatternGenre(e.target.value as Genre)}
-              >
-                {GENRE_OPTIONS.map((g) => (
-                  <option key={g} value={g}>{g}</option>
-                ))}
-              </select>
-            </label>
-            <label className="bf-feel-control">
-              <span className="bf-feel-label">default kit</span>
-              <select
-                className="bf-sound-meta-input"
-                value={defaultKit}
-                onChange={(e) => setDefaultKitState(e.target.value as KitId)}
-              >
-                {ALL_KITS.map((k) => (
-                  <option key={k} value={k}>{KIT_LABELS[k]}</option>
-                ))}
-              </select>
-            </label>
-            <label className="bf-feel-control bf-sound-meta-toggle">
-              <input
-                type="checkbox"
-                checked={swingable}
-                onChange={(e) => setSwingable(e.target.checked)}
-              />
-              <span className="bf-feel-label">swingable</span>
-            </label>
-            <label className="bf-feel-control bf-feel-grow">
-              <span className="bf-feel-label">tags</span>
-              <input
-                className="bf-sound-meta-input"
-                type="text"
-                value={patternTags.join(', ')}
-                onChange={(e) => setPatternTags(
-                  e.target.value.split(',').map((t) => t.trim()).filter(Boolean),
-                )}
-                placeholder="house, four-on-floor"
-              />
-            </label>
-            <label className="bf-feel-control bf-feel-fullrow">
-              <span className="bf-feel-label">story</span>
-              <textarea
-                className="bf-sound-meta-input"
-                rows={2}
-                value={patternStory}
-                onChange={(e) => setPatternStory(e.target.value)}
-                placeholder="Where this rhythm comes from, what to listen for…"
-              />
-            </label>
-          </div>
-        </Disclosure>
-
-        <div className="bf-sound-feelbar">
-          <div className="bf-feel-control">
-            <span className="bf-feel-label">
-              strong {Math.round(strongAmp * 100)}%
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={1.5}
-              step={0.05}
-              value={strongAmp}
-              onChange={(e) => setStrongAmp(Number(e.target.value))}
-              aria-label="Strong accent amp"
-            />
-          </div>
-
-          <div className="bf-feel-control">
-            <span className="bf-feel-label">
-              weak {Math.round(weakAmp * 100)}%
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={1.5}
-              step={0.05}
-              value={weakAmp}
-              onChange={(e) => setWeakAmp(Number(e.target.value))}
-              aria-label="Weak accent amp"
-            />
-          </div>
-
-          <span className="bf-feel-divider" />
-
-          <div className="bf-feel-control">
-            <span className="bf-feel-label">
-              dry {Math.round(dryLevel * 100)}%
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
-              value={dryLevel}
-              onChange={(e) => setDryLevel(Number(e.target.value))}
-              aria-label="Dry-bus level"
-            />
-          </div>
-
-          <div className="bf-feel-control">
-            <span className="bf-feel-label">
-              rev {Math.round(reverbWet * 100)}%
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
-              value={reverbWet}
-              onChange={(e) => setReverbWet(Number(e.target.value))}
-              aria-label="Master reverb wet"
-            />
-          </div>
-
-          <div className="bf-feel-control">
-            <span className="bf-feel-label">
-              dly {Math.round(delayWet * 100)}%
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
-              value={delayWet}
-              onChange={(e) => setDelayWet(Number(e.target.value))}
-              aria-label="Master delay wet"
-            />
-          </div>
-        </div>
-
-        <MasterFxDetails
-          reverbSize={reverbSize}
-          reverbDecay={reverbDecay}
-          delayTime={delayTime}
-          delayFeedback={delayFeedback}
-          onReverbSize={setReverbSize}
-          onReverbDecay={setReverbDecay}
-          onDelayTime={setDelayTime}
-          onDelayFeedback={setDelayFeedback}
-        />
-
-        <div className="bf-sound-beatdots-wrap">
-          <BeatDots
-            grouping={grouping}
-            currentStep={currentStep}
-            size={12}
-          />
-        </div>
-
         <PatternStage
           timeSig={meter.label}
           stepsPerBar={stepsPerBar}
