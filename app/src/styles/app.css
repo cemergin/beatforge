@@ -4654,6 +4654,163 @@ input[type="range"]:disabled {
   border-color: var(--accent-btn);
 }
 
+/* ── Library Discovery Tabs, Toolbar, Filter Drawer & Detail Kit Picker ── */
+.bf-lib-hero-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.bf-lib-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  background: var(--bg-sunk);
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-pill);
+}
+.bf-lib-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: var(--r-pill);
+  font-family: var(--sans);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.bf-lib-tab:hover {
+  color: var(--fg);
+}
+.bf-lib-tab.on {
+  background: var(--bg-2);
+  color: var(--fg);
+  box-shadow: var(--shadow);
+}
+.bf-lib-tab-n {
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  color: var(--muted);
+}
+.bf-lib-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.bf-lib-toolbar .bf-lib-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  flex-wrap: wrap;
+}
+.bf-lib-toolbar .bf-search-input {
+  flex: 1 1 240px;
+}
+.bf-lib-sort,
+.bf-detail-kit-select {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--r-md);
+  border: var(--bw-1) solid var(--line);
+  background: var(--bg-2);
+  color: var(--fg);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.bf-detail-kit-select {
+  height: 30px;
+  border-radius: var(--r-pill);
+}
+.bf-lib-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-md);
+  border: var(--bw-1) solid var(--line);
+  background: var(--bg-2);
+  color: var(--fg);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--t-fast), background var(--t-fast), color var(--t-fast);
+}
+.bf-lib-filter-btn:hover {
+  border-color: var(--fg);
+}
+.bf-lib-filter-btn.on {
+  background: var(--accent-btn);
+  border-color: var(--accent-btn);
+  color: var(--accent-fg);
+}
+.bf-lib-filter-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--r-pill);
+  background: rgba(0, 0, 0, 0.2);
+  font-size: var(--fs-micro);
+}
+.bf-lib-quick-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.bf-lib-clear-all {
+  margin-left: auto;
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  color: var(--muted);
+  cursor: pointer;
+}
+.bf-lib-clear-all:hover {
+  color: var(--fg);
+}
+.bf-lib-filters-drawer {
+  padding: 14px 16px;
+  background: var(--bg-2);
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+}
+.bf-lib-active-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.bf-active-pill {
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  border: var(--bw-1) solid var(--accent-btn);
+  background: color-mix(in oklab, var(--accent) 12%, var(--bg-2));
+  color: var(--fg);
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  cursor: pointer;
+}
+.bf-active-pill:hover {
+  background: var(--accent-btn);
+  color: var(--accent-fg);
+}
+
 /* ── Respect reduced-motion preference ── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

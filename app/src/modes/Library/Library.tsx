@@ -1,20 +1,32 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Fuse from 'fuse.js';
 import type { SoundEngine } from '../../audio/runtime/sound-engine';
-import type { Genre, KitId, Pattern, RegionId } from '../../patterns/types';
+import { KIT_LABELS, type Difficulty, type Genre, type KitId, type Pattern, type RegionId } from '../../patterns/types';
 import { PATTERNS, patternById } from '../../patterns/seed';
+import { naturalTempo } from '../../audio/tempo';
 import { listUserPatterns } from '../../lib/db';
 import { getHighlights, getRecent, toggleHighlight } from '../../lib/storage';
 import { useT, useLang } from '../../i18n';
 import { readUrlState } from '../../lib/urlState';
 import { Filters } from './Filters';
-import { applyFilters, DEFAULT_FILTERS, type FilterState } from './filterState';
+import {
+  applyFilters,
+  countActiveFilters,
+  DEFAULT_FILTERS,
+  sortMetersNumerically,
+  type FilterState,
+} from './filterState';
 import { WorldMap } from './WorldMap';
-import { REGION_BY_ID, localizedRegion } from './regions';
+import { REGION_BY_ID, REGIONS, localizedRegion } from './regions';
 import { StarterPaths } from './StarterPaths';
 import { PatternCard } from './PatternCard';
 import { PatternDetail } from './PatternDetail';
-import { localizedPath, type StarterPath } from './paths';
+import { localizedPath, STARTER_PATHS, type StarterPath } from './paths';
+
+type DiscoveryTab = 'browse' | 'atlas' | 'paths';
+type SortMode = 'default' | 'name' | 'tempo-asc' | 'tempo-desc' | 'difficulty';
+
+const DIFF_ORDER: Record<Difficulty, number> = { beginner: 0, intermediate: 1, advanced: 2 };
 
 interface Props {
   engine: SoundEngine;
@@ -63,6 +75,9 @@ export function Library({ engine, onLoadInPractice, onOpenInStudio }: Props) {
   const { lang } = useLang();
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [discoveryTab, setDiscoveryTab] = useState<DiscoveryTab>('browse');
+  const [sortBy, setSortBy] = useState<SortMode>('default');
   const [detailId, setDetailId] = useState<string | null>(() => readDetailParam());
   const [activePath, setActivePath] = useState<StarterPath | null>(null);
   const [regionPreview, setRegionPreview] = useState<RegionId | null>(null);
@@ -174,17 +189,23 @@ export function Library({ engine, onLoadInPractice, onOpenInStudio }: Props) {
   // Facet option lists — derived from the combined corpus so user
   // patterns' regions / genres / kits surface in the filter chips.
   const allMeters = useMemo(
-    () => Array.from(new Set(allPatterns.map((p) => p.timeSig))).sort(),
+    () => sortMetersNumerically(Array.from(new Set(allPatterns.map((p) => p.timeSig)))),
     [allPatterns],
   );
   const allGenres = useMemo<Genre[]>(
     () => Array.from(new Set(allPatterns.map((p) => p.genre))).sort() as Genre[],
     [allPatterns],
   );
-  const allKits = useMemo<KitId[]>(
-    () => Array.from(new Set(allPatterns.map((p) => p.defaultKit))).sort() as KitId[],
-    [allPatterns],
-  );
+  const { allKits, kitCounts } = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const p of allPatterns) counts[p.defaultKit] = (counts[p.defaultKit] ?? 0) + 1;
+    return {
+      allKits: Object.keys(counts) as KitId[],
+      kitCounts: counts,
+    };
+  }, [allPatterns]);
+
+  const activeFilterCount = useMemo(() => countActiveFilters(filters), [filters]);
 
   // Apply filters + search to compute the results set.
   const searched = useMemo<Pattern[]>(() => {
@@ -203,8 +224,23 @@ export function Library({ engine, onLoadInPractice, onOpenInStudio }: Props) {
         .map((id) => known.get(id))
         .filter((p): p is Pattern => !!p);
     }
-    return applyFilters(searched, filters);
-  }, [searched, filters, activePath, allPatterns]);
+    const base = applyFilters(searched, filters);
+    if (sortBy === 'default') return base;
+    const copy = [...base];
+    if (sortBy === 'name') {
+      copy.sort((a, b) => a.name.localeCompare(b.name));
+    } else if (sortBy === 'tempo-asc' || sortBy === 'tempo-desc') {
+      const dir = sortBy === 'tempo-asc' ? 1 : -1;
+      copy.sort((a, b) => {
+        const ta = naturalTempo(a.bpm.default, a.stepUnit, a.timeSig).value;
+        const tb = naturalTempo(b.bpm.default, b.stepUnit, b.timeSig).value;
+        return (ta - tb) * dir;
+      });
+    } else if (sortBy === 'difficulty') {
+      copy.sort((a, b) => DIFF_ORDER[a.difficulty] - DIFF_ORDER[b.difficulty]);
+    }
+    return copy;
+  }, [searched, filters, activePath, allPatterns, sortBy]);
 
   const scrollToResults = useCallback(() => {
     requestAnimationFrame(() => {
@@ -213,6 +249,8 @@ export function Library({ engine, onLoadInPractice, onOpenInStudio }: Props) {
   }, []);
 
   const onPickRegion = useCallback((id: RegionId) => {
+    setActivePath(null);
+    setDiscoveryTab('browse');
     setFilters((prev) => ({
       ...prev,
       regions: prev.regions.includes(id) && prev.regions.length === 1 ? [] : [id],
@@ -227,6 +265,7 @@ export function Library({ engine, onLoadInPractice, onOpenInStudio }: Props) {
     // Open the path's filtered view INSIDE the Library, don't jump to Practice.
     // User reads the context, then clicks a specific pattern card (or the
     // "Start from first" action) when ready to play.
+    setDiscoveryTab('browse');
     setActivePath(path);
     setQuery('');
     setFilters(DEFAULT_FILTERS);
@@ -281,6 +320,35 @@ export function Library({ engine, onLoadInPractice, onOpenInStudio }: Props) {
             {t('library.subtitle_tail')}
           </p>
           <div className="bf-lib-hero-actions">
+            <div className="bf-lib-tabs" role="tablist" aria-label="Discovery views">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={discoveryTab === 'browse'}
+                className={`bf-lib-tab ${discoveryTab === 'browse' ? 'on' : ''}`}
+                onClick={() => setDiscoveryTab('browse')}
+              >
+                Browse <span className="bf-lib-tab-n">{allPatterns.length}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={discoveryTab === 'atlas'}
+                className={`bf-lib-tab ${discoveryTab === 'atlas' ? 'on' : ''}`}
+                onClick={() => setDiscoveryTab('atlas')}
+              >
+                World Atlas <span className="bf-lib-tab-n">{REGIONS.length}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={discoveryTab === 'paths'}
+                className={`bf-lib-tab ${discoveryTab === 'paths' ? 'on' : ''}`}
+                onClick={() => setDiscoveryTab('paths')}
+              >
+                Starter Paths <span className="bf-lib-tab-n">{STARTER_PATHS.length}</span>
+              </button>
+            </div>
             <button className="bf-chip on" onClick={surprise} type="button">
               {t('library.surprise')}
             </button>
@@ -338,33 +406,193 @@ export function Library({ engine, onLoadInPractice, onOpenInStudio }: Props) {
         </section>
       )}
 
-      {/* Filter chip rows — sit just above results so the user can narrow
-          the grid without scrolling past discovery widgets. */}
-      <section className="bf-lib-zone">
-        <div className="bf-zone-head">
-          <h2 className="bf-zone-title">{t('library.filter_title')}</h2>
-          <span className="bf-zone-sub">{t('library.filter_mode')}</span>
-        </div>
-        <Filters
-          filters={filters}
-          setFilters={setFilters}
-          allMeters={allMeters}
-          allGenres={allGenres}
-          allKits={allKits}
-          localCount={userPatterns.length}
-        />
-      </section>
+      {discoveryTab === 'atlas' && (
+        <section className="bf-lib-zone">
+          <div className="bf-zone-head">
+            <h2 className="bf-zone-title">{t('library.world_map_title')}</h2>
+            <span className="bf-zone-sub">{t('library.world_map_sub')}</span>
+          </div>
+          <WorldMap
+            patterns={PATTERNS}
+            previewId={regionPreview}
+            setPreviewId={setRegionPreview}
+            onPickRegion={onPickRegion}
+          />
+        </section>
+      )}
 
-      <div className="bf-lib-search-row">
-        <input
-          ref={searchRef}
-          className="bf-search-input"
-          placeholder={t('library.search_placeholder')}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          type="search"
-        />
-      </div>
+      {discoveryTab === 'paths' && (
+        <section className="bf-lib-zone">
+          <div className="bf-zone-head">
+            <h2 className="bf-zone-title">{t('library.starter_paths_title')}</h2>
+            <span className="bf-zone-sub">{t('library.starter_paths_sub')}</span>
+          </div>
+          <StarterPaths
+            patterns={PATTERNS}
+            progress={pathProgress}
+            onPickPath={onPickPath}
+          />
+        </section>
+      )}
+
+      {discoveryTab === 'browse' && (
+        <>
+          {/* Compact Search + Quick Facets + Collapsible Filter Drawer */}
+          <section className="bf-lib-toolbar">
+            <div className="bf-lib-search-row">
+              <input
+                ref={searchRef}
+                className="bf-search-input"
+                placeholder={t('library.search_placeholder')}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                type="search"
+              />
+              <select
+                className="bf-lib-sort"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortMode)}
+                aria-label="Sort rhythms"
+              >
+                <option value="default">Sort: Featured</option>
+                <option value="name">Sort: A → Z</option>
+                <option value="tempo-asc">Sort: Slow → Fast</option>
+                <option value="tempo-desc">Sort: Fast → Slow</option>
+                <option value="difficulty">Sort: Level</option>
+              </select>
+              <button
+                type="button"
+                className={`bf-lib-filter-btn ${filtersOpen || activeFilterCount > 0 ? 'on' : ''}`}
+                onClick={() => setFiltersOpen((v) => !v)}
+                aria-expanded={filtersOpen}
+              >
+                <span>Filters</span>
+                {activeFilterCount > 0 && <span className="bf-lib-filter-badge">{activeFilterCount}</span>}
+              </button>
+            </div>
+
+            <div className="bf-lib-quick-row">
+              <button
+                type="button"
+                className={`bf-chip sm ${filters.oddOnly ? 'on' : 'ghost'}`}
+                onClick={() => setFilters((f) => ({ ...f, oddOnly: !f.oddOnly }))}
+              >
+                Odd meters
+              </button>
+              <button
+                type="button"
+                className={`bf-chip sm ${filters.polyOnly ? 'on' : 'ghost'}`}
+                onClick={() => setFilters((f) => ({ ...f, polyOnly: !f.polyOnly }))}
+              >
+                Polyrhythm
+              </button>
+              <button
+                type="button"
+                className={`bf-chip sm ${filters.mnemonicsOnly ? 'on' : 'ghost'}`}
+                onClick={() => setFilters((f) => ({ ...f, mnemonicsOnly: !f.mnemonicsOnly }))}
+              >
+                Spoken syllables
+              </button>
+              <button
+                type="button"
+                className={`bf-chip sm ${filters.difficulties?.includes('beginner') ? 'on' : 'ghost'}`}
+                onClick={() => setFilters((f) => ({
+                  ...f,
+                  difficulties: f.difficulties?.includes('beginner')
+                    ? f.difficulties.filter((d) => d !== 'beginner')
+                    : [...(f.difficulties ?? []), 'beginner'],
+                }))}
+              >
+                Beginner
+              </button>
+              {(activeFilterCount > 0 || query.trim() !== '') && (
+                <button
+                  type="button"
+                  className="bf-lib-clear-all"
+                  onClick={() => {
+                    setFilters(DEFAULT_FILTERS);
+                    setQuery('');
+                    setRegionPreview(null);
+                    setActivePath(null);
+                  }}
+                >
+                  Clear all ×
+                </button>
+              )}
+            </div>
+
+            {filtersOpen && (
+              <div className="bf-lib-filters-drawer">
+                <Filters
+                  filters={filters}
+                  setFilters={setFilters}
+                  allMeters={allMeters}
+                  allGenres={allGenres}
+                  allKits={allKits}
+                  kitCounts={kitCounts}
+                  localCount={userPatterns.length}
+                />
+              </div>
+            )}
+
+            {activeFilterCount > 0 && !filtersOpen && (
+              <div className="bf-lib-active-pills" aria-label="Active filters">
+                {filters.kits.map((k) => (
+                  <button
+                    key={`kit-${k}`}
+                    type="button"
+                    className="bf-active-pill"
+                    onClick={() => setFilters((f) => ({ ...f, kits: f.kits.filter((x) => x !== k) }))}
+                  >
+                    Kit: {KIT_LABELS[k] ?? k} ×
+                  </button>
+                ))}
+                {filters.regions.map((r) => (
+                  <button
+                    key={`reg-${r}`}
+                    type="button"
+                    className="bf-active-pill"
+                    onClick={() => {
+                      setFilters((f) => ({ ...f, regions: f.regions.filter((x) => x !== r) }));
+                      if (regionPreview === r) setRegionPreview(null);
+                    }}
+                  >
+                    {REGION_BY_ID[r] ? localizedRegion(REGION_BY_ID[r], lang).short : r} ×
+                  </button>
+                ))}
+                {filters.meters.map((m) => (
+                  <button
+                    key={`m-${m}`}
+                    type="button"
+                    className="bf-active-pill"
+                    onClick={() => setFilters((f) => ({ ...f, meters: f.meters.filter((x) => x !== m) }))}
+                  >
+                    {m} ×
+                  </button>
+                ))}
+                {filters.genres.map((g) => (
+                  <button
+                    key={`g-${g}`}
+                    type="button"
+                    className="bf-active-pill"
+                    onClick={() => setFilters((f) => ({ ...f, genres: f.genres.filter((x) => x !== g) }))}
+                  >
+                    {g} ×
+                  </button>
+                ))}
+                {(filters.difficulties ?? []).map((d) => (
+                  <button
+                    key={`d-${d}`}
+                    type="button"
+                    className="bf-active-pill"
+                    onClick={() => setFilters((f) => ({ ...f, difficulties: (f.difficulties ?? []).filter((x) => x !== d) }))}
+                  >
+                    {d} ×
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
 
       {/* Results grid — moved up so patterns are visible on landing.
           Discovery widgets (map, paths, grouping) live below. */}
@@ -550,34 +778,8 @@ export function Library({ engine, onLoadInPractice, onOpenInStudio }: Props) {
         )}
       </section>
 
-      {/* Discovery — below the results grid. These help users explore
-          but don't gate the patterns on landing. */}
-      <section className="bf-lib-zone">
-        <div className="bf-zone-head">
-          <h2 className="bf-zone-title">{t('library.world_map_title')}</h2>
-          <span className="bf-zone-sub">{t('library.world_map_sub')}</span>
-        </div>
-        <WorldMap
-          patterns={PATTERNS}
-          previewId={regionPreview}
-          setPreviewId={setRegionPreview}
-          onPickRegion={onPickRegion}
-          compact
-        />
-      </section>
-
-      <section className="bf-lib-zone">
-        <div className="bf-zone-head">
-          <h2 className="bf-zone-title">{t('library.starter_paths_title')}</h2>
-          <span className="bf-zone-sub">{t('library.starter_paths_sub')}</span>
-        </div>
-        <StarterPaths
-          patterns={PATTERNS}
-          progress={pathProgress}
-          onPickPath={onPickPath}
-          compact
-        />
-      </section>
+        </>
+      )}
 
       {detailPattern && (
         <PatternDetail

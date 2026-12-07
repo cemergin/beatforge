@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SoundEngine } from '../../audio/runtime/sound-engine';
-import type { Pattern } from '../../patterns/types';
+import { KIT_GROUPS, KIT_LABELS, type KitId, type Pattern } from '../../patterns/types';
 import { naturalTempo } from '../../audio/tempo';
 import { PATTERNS, patternById } from '../../patterns/seed';
 import { BeatDots } from '../../components/BeatDots';
@@ -26,6 +26,7 @@ export function PatternDetail({
   const [starred, setStarred] = useState<boolean>(() => isHighlighted(pattern.id));
   const [previewing, setPreviewing] = useState(false);
   const [previewScale, setPreviewScale] = useState<0.5 | 0.75 | 1>(1);
+  const [previewKit, setPreviewKit] = useState<KitId>(pattern.defaultKit);
   const [previewStep, setPreviewStep] = useState(-1);
   const [shareToast, setShareToast] = useState<string | null>(null);
   const tempo = useMemo(
@@ -80,6 +81,13 @@ export function PatternDetail({
     }
   }, [engine, previewing, tempo]);
 
+  const applyPreviewKit = useCallback((nextKit: KitId) => {
+    setPreviewKit(nextKit);
+    if (previewing) {
+      engine.setKit(nextKit);
+    }
+  }, [engine, previewing]);
+
   const togglePreview = useCallback(async () => {
     await engine.ensureCtx();
     if (previewing) {
@@ -90,14 +98,14 @@ export function PatternDetail({
       // Set kit BEFORE loadPattern so reverb send & presets apply cleanly,
       // and use setNaturalBpm (NOT raw step-BPM!) so previews play at the
       // true musical tempo instead of 2×–4× too fast.
-      engine.setKit(pattern.defaultKit);
+      engine.setKit(previewKit);
       engine.loadPattern(pattern);
       engine.setNaturalBpm(Math.max(30, Math.round(tempo.value * previewScale)), tempo.denom);
       engine.setSwing(pattern.swingable && pattern.swingDefault ? pattern.swingDefault : 0.5);
       engine.start(0);
       setPreviewing(true);
     }
-  }, [engine, pattern, previewing, previewScale, tempo]);
+  }, [engine, pattern, previewing, previewKit, previewScale, tempo]);
 
   const toggleStar = useCallback(() => {
     const next = toggleHighlight(pattern.id);
@@ -213,6 +221,23 @@ export function PatternDetail({
                 </button>
               ))}
             </div>
+            <select
+              className="bf-detail-kit-select"
+              value={previewKit}
+              onChange={(e) => applyPreviewKit(e.target.value as KitId)}
+              aria-label="Preview kit"
+              title="Audition this rhythm on any kit"
+            >
+              {KIT_GROUPS.map((g) => (
+                <optgroup key={g.label} label={g.label}>
+                  {g.kits.map((k) => (
+                    <option key={k} value={k}>
+                      {KIT_LABELS[k]}{k === pattern.defaultKit ? ' ★' : ''}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
             <BeatDots grouping={pattern.grouping} currentStep={previewing ? previewStep : -1} size={14} />
           </div>
 
@@ -223,7 +248,7 @@ export function PatternDetail({
               const tempo = naturalTempo(pattern.bpm.default, pattern.stepUnit, pattern.timeSig);
               return <span className="bf-meta-badge alt">{tempo.glyph}={tempo.value}</span>;
             })()}
-            <span className="bf-meta-badge alt">{pattern.defaultKit}</span>
+            <span className="bf-meta-badge alt">{KIT_LABELS[pattern.defaultKit] ?? pattern.defaultKit}</span>
             {region && (
               <span className="bf-meta-badge alt" style={{ color: region.color }}>
                 {localizedRegion(region, lang).label}
