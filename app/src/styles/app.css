@@ -4811,6 +4811,313 @@ input[type="range"]:disabled {
   color: var(--accent-fg);
 }
 
+/* ── Visualized World Rhythm Atlas (SVG Map + Diaspora Arcs) ── */
+.bf-atlas-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--bg-2);
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 14px;
+  box-shadow: var(--shadow);
+}
+.bf-atlas-svg {
+  width: 100%;
+  height: auto;
+  max-height: 440px;
+  display: block;
+  border-radius: var(--r-md);
+  background: var(--bg-sunk);
+}
+.bf-atlas-grid line {
+  stroke: var(--line);
+  stroke-width: 0.7;
+  stroke-dasharray: 3 5;
+  opacity: 0.6;
+}
+.bf-atlas-land path {
+  fill: color-mix(in oklab, var(--bg-2) 78%, var(--line));
+  stroke: var(--line);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+.bf-atlas-arc {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 5;
+  opacity: 0.24;
+  transition: opacity var(--t-base), stroke var(--t-base), stroke-width var(--t-base);
+}
+.bf-atlas-arc.is-lit {
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  opacity: 0.85;
+}
+.bf-atlas-pin {
+  cursor: pointer;
+  outline: none;
+}
+.bf-atlas-pin-halo {
+  opacity: 0.2;
+  transition: opacity var(--t-fast);
+}
+.bf-atlas-pin:hover .bf-atlas-pin-halo,
+.bf-atlas-pin:focus-visible .bf-atlas-pin-halo,
+.bf-atlas-pin.is-active .bf-atlas-pin-halo {
+  opacity: 0.42;
+}
+.bf-atlas-pin-dot {
+  stroke: var(--bg-2);
+  stroke-width: 1.8;
+}
+.bf-atlas-pin-count {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  fill: #ffffff;
+  pointer-events: none;
+}
+.bf-atlas-pin-label {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  fill: var(--fg);
+  paint-order: stroke;
+  stroke: var(--bg-sunk);
+  stroke-width: 3px;
+  pointer-events: none;
+}
+.bf-atlas-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: var(--bw-1) solid var(--line);
+  border-left-width: 3px;
+  border-radius: var(--r-md);
+}
+.bf-atlas-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.bf-atlas-preview-title {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+.bf-atlas-preview-ins {
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  color: var(--muted);
+  margin-top: 2px;
+}
+.bf-atlas-preview-intro {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--fg);
+}
+.bf-atlas-connections {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.bf-atlas-conn-kicker {
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.bf-atlas-conn-pill {
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--bg-2);
+  border: var(--bw-1) solid var(--line);
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  color: var(--fg);
+}
+.bf-atlas-global {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+.bf-atlas-global-label {
+  font-family: var(--mono);
+  font-size: var(--fs-mini);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.bf-atlas-global-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ── Rhythmic Lineage ("Family Tree") in PatternDetail ── */
+.bf-lineage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bf-lineage-card {
+  padding: 10px 12px;
+  background: var(--bg-sunk);
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-md);
+}
+.bf-lineage-title {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--fg);
+  margin-bottom: 3px;
+}
+.bf-lineage-summary {
+  margin: 0 0 10px;
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--muted);
+}
+.bf-lineage-chain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 6px;
+}
+.bf-lineage-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bf-lineage-step:not(:last-child)::after {
+  content: '→';
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.bf-lineage-node {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 5px 9px;
+  border-radius: var(--r-sm);
+  border: var(--bw-1) solid var(--line);
+  background: var(--bg-2);
+  color: var(--fg);
+  cursor: pointer;
+  transition: border-color var(--t-fast), background var(--t-fast);
+}
+.bf-lineage-node:hover:not(:disabled) {
+  border-color: var(--accent-btn);
+}
+.bf-lineage-node.is-current {
+  background: var(--accent-btn);
+  border-color: var(--accent-btn);
+  color: var(--accent-fg);
+  cursor: default;
+}
+.bf-lineage-name {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+.bf-lineage-note {
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  opacity: 0.78;
+}
+
+/* ── Quiet Local Practice Session Log ── */
+.bf-log-panel {
+  margin-top: 10px;
+}
+.bf-log-today {
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  color: var(--accent-strong, var(--accent));
+  font-weight: 600;
+}
+.bf-log-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 8px 0;
+}
+.bf-log-stat {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  background: var(--bg-sunk);
+  border: var(--bw-1) solid var(--line);
+}
+.bf-log-k {
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.bf-log-v {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--fg);
+  margin-top: 2px;
+}
+.bf-log-empty {
+  margin: 4px 0 0;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.bf-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bf-log-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: var(--r-sm);
+  border: var(--bw-1) solid var(--line);
+  background: var(--bg-2);
+  color: var(--fg);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color var(--t-fast);
+}
+.bf-log-row:hover {
+  border-color: var(--fg);
+}
+.bf-log-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bf-log-meta {
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
 /* ── Respect reduced-motion preference ── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

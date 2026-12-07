@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SoundEngine, type SoundSequence, type SoundStep } from '../../audio/runtime/sound-engine';
+import { exportStudioWavLoop } from '../../audio/exportWav';
 import { useSession } from '../../modules/session';
 import { useT } from '../../i18n';
 import { ALL_KITS, ALL_VOICES, KIT_GROUPS, KIT_LABELS, type KitId } from '../../patterns/types';
@@ -216,6 +217,7 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
   const [savedId, setSavedId] = useState<string | null>(null);
   const [savedList, setSavedList] = useState<StudioPatternListItem[]>([]);
   const [toast, setToast] = useState<string | null>(null);
+  const [exportingWav, setExportingWav] = useState(false);
   const [studioTray, setStudioTray] = useState<'presets' | 'mix' | 'info' | null>(null);
   const toggleTray = useCallback((tab: 'presets' | 'mix' | 'info') => {
     setStudioTray((cur) => (cur === tab ? null : tab));
@@ -997,6 +999,47 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
               title={savedId ? 'Update saved pattern (beat + sounds)' : 'Save the beat plus the current sounds'}
             >
               {savedId ? 'update' : 'save'}
+            </button>
+            <button
+              type="button"
+              className="bf-sound-saveBtn"
+              disabled={exportingWav}
+              onClick={() => {
+                setExportingWav(true);
+                void exportStudioWavLoop({
+                  name: name.trim() || 'beatforge-loop',
+                  sequence,
+                  channels,
+                  bpm,
+                  stepUnit: meter.stepUnit,
+                  stepsPerBar,
+                  swing: session.swing / 100,
+                  grooveOffsets: session.pattern.grooveOffsets,
+                  strongAmp: session.strong / 100,
+                  weakAmp: session.weak / 100,
+                  mutedChannels: session.mutedChannels,
+                  soloChannel: session.soloChannel,
+                  reverbWet: session.masterMix.reverbWet,
+                  reverbSize: session.masterMix.reverbSize,
+                  reverbDecay: session.masterMix.reverbDecay,
+                  delayWet: session.masterMix.delayWet,
+                  delayTime: session.masterMix.delayTime,
+                  delayFeedback: session.masterMix.delayFeedback,
+                  bars: 2,
+                })
+                  .then(() => {
+                    setToast('exported 2-bar WAV');
+                    window.setTimeout(() => setToast(null), 2000);
+                  })
+                  .catch(() => {
+                    setToast('WAV export failed');
+                    window.setTimeout(() => setToast(null), 2000);
+                  })
+                  .finally(() => setExportingWav(false));
+              }}
+              title="Render a seamless 2-bar 16-bit stereo WAV loop offline for your DAW or sampler"
+            >
+              {exportingWav ? 'rendering…' : '↓ WAV'}
             </button>
             {toast && <span className="bf-sound-toast">{toast}</span>}
 

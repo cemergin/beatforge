@@ -39,6 +39,15 @@ import {
 } from '../../modules/pattern-store';
 import { kebabId, sequenceFromPattern, shortFor } from '../Sound/studioHelpers';
 import { downloadUserBackup, importUserBackupFile } from '../../lib/backup';
+import {
+  formatDuration,
+  practiceStreakDays,
+  readPracticeLog,
+  recordPracticeTick,
+  todayPracticeSeconds,
+  topPracticedPatterns,
+  type PracticeLog,
+} from '../../lib/practiceLog';
 import type { SoundPattern, SoundKit } from '../../patterns/types-sound';
 import type { SoundStep } from '../../audio/runtime/sound-engine';
 
@@ -163,6 +172,9 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
   const [gapMute, setGapMute] = useState(1);
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const [practiceSeconds, setPracticeSeconds] = useState(0);
+  const [practiceLog, setPracticeLog] = useState<PracticeLog>(() => readPracticeLog());
+  const bpmRef = useRef(bpm);
+  useEffect(() => { bpmRef.current = bpm; }, [bpm]);
 
   // Sync Gap-Click bar gate to the engine; clear on unmount so Library/Studio
   // never inherit silent bars.
@@ -176,14 +188,26 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
     engine.setGrouping(grouping);
   }, [engine, grouping]);
 
-  // Elapsed practice timer — ticks once per second while playing.
+  // Elapsed practice timer — ticks once per second while playing, and
+  // persists to the quiet local practice log every 5 seconds.
   useEffect(() => {
     if (!playing) return;
+    let accum = 0;
     const id = window.setInterval(() => {
       setPracticeSeconds((s) => s + 1);
+      accum++;
+      if (accum >= 5) {
+        setPracticeLog(recordPracticeTick(pattern.id, pattern.name, bpmRef.current, accum));
+        accum = 0;
+      }
     }, 1000);
-    return () => window.clearInterval(id);
-  }, [playing]);
+    return () => {
+      window.clearInterval(id);
+      if (accum > 0) {
+        setPracticeLog(recordPracticeTick(pattern.id, pattern.name, bpmRef.current, accum));
+      }
+    };
+  }, [playing, pattern.id, pattern.name]);
 
   const defaultNaturalBpm = useMemo(
     () => stepToNaturalBpm(seedPattern.bpm.default, seedPattern.stepUnit, parseTimeSigDenom(seedPattern.timeSig)),
@@ -1073,23 +1097,69 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
         )}
 
         {rightTab === 'trainer' && (
-          <Trainer
-            cfg={trainerCfg}
-            setCfg={setTrainerCfg}
-            on={trainerOn}
-            setOn={(next) => {
-              setTrainerOn(next);
-              if (next) {
-                setBpm(trainerCfg.from);
-                setTrainerBar(0);
-                if (!playing) void toggle();
-              }
-            }}
-            bar={trainerBar}
-            bpm={bpm}
-            defaultBpm={defaultNaturalBpm}
-            cycleStartMs={trainerCycleStartMs}
-          />
+          <>
+            <Trainer
+              cfg={trainerCfg}
+              setCfg={setTrainerCfg}
+              on={trainerOn}
+              setOn={(next) => {
+                setTrainerOn(next);
+                if (next) {
+                  setBpm(trainerCfg.from);
+                  setTrainerBar(0);
+                  if (!playing) void toggle();
+                }
+              }}
+              bar={trainerBar}
+              bpm={bpm}
+              defaultBpm={defaultNaturalBpm}
+              cycleStartMs={trainerCycleStartMs}
+            />
+            <div className="bf-panel bf-log-panel">
+              <div className="bf-panel-head">
+                <span>Session log</span>
+                <span className="bf-log-today">{formatDuration(todayPracticeSeconds(practiceLog))} today</span>
+              </div>
+              <div className="bf-log-stats">
+                <div className="bf-log-stat">
+                  <span className="bf-log-k">Streak</span>
+                  <span className="bf-log-v">{practiceStreakDays(practiceLog)}d</span>
+                </div>
+                <div className="bf-log-stat">
+                  <span className="bf-log-k">Best here</span>
+                  <span className="bf-log-v">
+                    {practiceLog.patterns[pattern.id]?.bestBpm
+                      ? `${practiceLog.patterns[pattern.id].bestBpm} BPM`
+                      : '—'}
+                  </span>
+                </div>
+              </div>
+              {(() => {
+                const top = topPracticedPatterns(practiceLog, 4);
+                if (top.length === 0) {
+                  return <p className="bf-log-empty">Hit Play to begin logging practice time locally.</p>;
+                }
+                return (
+                  <div className="bf-log-list">
+                    {top.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className="bf-log-row"
+                        onClick={() => setPatternId(item.id)}
+                        title={`Load ${item.name} · best ${item.bestBpm} BPM`}
+                      >
+                        <span className="bf-log-name">{item.name}</span>
+                        <span className="bf-log-meta">
+                          {item.bestBpm} BPM · {formatDuration(item.seconds)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                );
+              })()}
+            </div>
+          </>
         )}
 
         {rightTab === 'feel' && (

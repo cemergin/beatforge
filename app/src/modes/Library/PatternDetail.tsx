@@ -8,6 +8,7 @@ import { useT, useLang } from '../../i18n';
 import { isHighlighted, toggleHighlight } from '../../lib/storage';
 import { REGION_BY_ID, localizedRegion } from './regions';
 import { sameGrouping, sameRegion, similarGroove } from './relatedRhythms';
+import { lineagesForPattern } from './lineages';
 
 interface Props {
   pattern: Pattern;
@@ -54,6 +55,7 @@ export function PatternDetail({
     region: sameRegion(pattern, PATTERNS).slice(0, 6),
     groove: similarGroove(pattern, PATTERNS, 5),
   }), [pattern]);
+  const lineages = useMemo(() => lineagesForPattern(pattern.id), [pattern.id]);
 
   // Stop preview on unmount or when switching to a related pattern.
   useEffect(() => {
@@ -298,6 +300,41 @@ export function PatternDetail({
               <div className="bf-detail-tags">
                 {pattern.instruments.map((ins) => (
                   <span key={ins} className="bf-tag-chip">{ins}</span>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {lineages.length > 0 && (
+            <section className="bf-detail-section">
+              <h3 className="bf-detail-h">Rhythmic lineage</h3>
+              <div className="bf-lineage-list">
+                {lineages.map((lin) => (
+                  <div key={lin.id} className="bf-lineage-card">
+                    <div className="bf-lineage-title">{lin.title}</div>
+                    <p className="bf-lineage-summary">{lin.summary}</p>
+                    <ol className="bf-lineage-chain">
+                      {lin.chain.map((node) => {
+                        const target = patternById(node.id);
+                        if (!target) return null;
+                        const isSelf = node.id === pattern.id;
+                        return (
+                          <li key={node.id} className="bf-lineage-step">
+                            <button
+                              type="button"
+                              className={`bf-lineage-node ${isSelf ? 'is-current' : ''}`}
+                              onClick={() => { if (!isSelf) pickRelated(node.id); }}
+                              disabled={isSelf}
+                              title={node.note}
+                            >
+                              <span className="bf-lineage-name">{target.name}</span>
+                              <span className="bf-lineage-note">{node.note}</span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </div>
                 ))}
               </div>
             </section>
