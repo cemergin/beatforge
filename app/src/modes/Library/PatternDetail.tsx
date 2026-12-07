@@ -240,6 +240,26 @@ export function PatternDetail({
             </div>
           )}
 
+          {pattern.mnemonics && pattern.mnemonics.length > 0 && (
+            <section className="bf-detail-section">
+              <h3 className="bf-detail-h">Spoken syllables</h3>
+              <div className="bf-mnemonics is-detail" aria-label="Spoken rhythm syllables">
+                {pattern.mnemonics.map((syl, i) => {
+                  const isNow = previewing && i === previewStep;
+                  const isRest = syl === '·' || syl === '-' || syl === '';
+                  return (
+                    <span
+                      key={i}
+                      className={`bf-mnemonic-cell ${isNow ? 'now' : ''} ${isRest ? 'rest' : ''}`}
+                    >
+                      {syl || '·'}
+                    </span>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {pattern.story && (
             <section className="bf-detail-section">
               <h3 className="bf-detail-h">{t('practice.story_heading')}</h3>

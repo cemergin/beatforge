@@ -76,7 +76,7 @@
         2
       ]
     },
-    "defaultKit": "808",
+    "defaultKit": "realEast",
     "country": "JP",
     "region": "east-asia",
     "tags": [
@@ -91,11 +91,29 @@
       "chappa"
     ],
     "swingable": false,
-    "story": "The \"don-ka don-ka\" jiuchi that underlies nearly every matsuri festival piece \u2014 odaiko center hits, shime rim answers, the heartbeat of Japanese ensemble drumming."
+    "story": "The \"don-ka don-ka\" jiuchi that underlies nearly every matsuri festival piece — odaiko center hits, shime rim answers, the heartbeat of Japanese ensemble drumming.",
+    "mnemonics": [
+      "Don",
+      "·",
+      "ka",
+      "ka",
+      "Don",
+      "·",
+      "ka",
+      "ka",
+      "Don",
+      "·",
+      "ka",
+      "ka",
+      "Don",
+      "·",
+      "ka",
+      "ka"
+    ]
   },
   {
     "id": "samulnori",
-    "name": "Samulnori \u00b7 Jajinmori",
+    "name": "Samulnori · Jajinmori",
     "origin": "Korea",
     "tradition": "Four-instrument percussion",
     "genre": "folk-dance",
@@ -172,7 +190,7 @@
         0
       ]
     },
-    "defaultKit": "gamelan",
+    "defaultKit": "realEast",
     "country": "KR",
     "region": "east-asia",
     "tags": [
@@ -188,11 +206,25 @@
       "jing"
     ],
     "swingable": false,
-    "story": "Kim Duk-soo's 1978 reinvention of outdoor pungmul drumming for the concert stage \u2014 small gong leads, hourglass janggu answers, barrel buk and great jing ground the cycle."
+    "story": "Kim Duk-soo's 1978 reinvention of outdoor pungmul drumming for the concert stage — small gong leads, hourglass janggu answers, barrel buk and great jing ground the cycle.",
+    "mnemonics": [
+      "Deong",
+      "·",
+      "deok",
+      "·",
+      "·",
+      "deok",
+      "Kung",
+      "·",
+      "deok",
+      "·",
+      "·",
+      "deok"
+    ]
   },
   {
     "id": "taiko-matsuri",
-    "name": "Taiko \u00b7 Matsuri",
+    "name": "Taiko · Matsuri",
     "origin": "Japan",
     "tradition": "Festival kumi-daiko",
     "genre": "ceremonial",
@@ -267,7 +299,7 @@
         1
       ]
     },
-    "defaultKit": "808",
+    "defaultKit": "realEast",
     "country": "JP",
     "region": "east-asia",
     "tags": [
@@ -282,7 +314,7 @@
       "kane"
     ],
     "swingable": false,
-    "story": "The quintessential festival rhythm: \"DON doko don DON\" \u2014 heavy accents on the odaiko creating the joyful, driving feel that carries floats through streets during matsuri.",
+    "story": "The quintessential festival rhythm: \"DON doko don DON\" — heavy accents on the odaiko creating the joyful, driving feel that carries floats through streets during matsuri.",
     "relatedIds": [
       "taiko-base",
       "yatai-bayashi"
@@ -291,7 +323,7 @@
   {
     "id": "yatai-bayashi",
     "name": "Yatai-bayashi",
-    "origin": "Japan \u00b7 Chichibu",
+    "origin": "Japan · Chichibu",
     "tradition": "Festival float drumming",
     "genre": "ceremonial",
     "timeSig": "4/4",
@@ -365,7 +397,7 @@
         2
       ]
     },
-    "defaultKit": "808",
+    "defaultKit": "realEast",
     "country": "JP",
     "region": "east-asia",
     "tags": [
@@ -380,7 +412,7 @@
       "shinobue"
     ],
     "swingable": false,
-    "story": "The relentless float-drumming rhythm of Chichibu's night festival \u2014 traditionally played lying on your back under the yatai cart, arms pounding overhead. Endurance as devotion.",
+    "story": "The relentless float-drumming rhythm of Chichibu's night festival — traditionally played lying on your back under the yatai cart, arms pounding overhead. Endurance as devotion.",
     "relatedIds": [
       "taiko-matsuri"
     ]
@@ -464,7 +496,7 @@
         0
       ]
     },
-    "defaultKit": "gamelan",
+    "defaultKit": "realEast",
     "country": "KR",
     "region": "east-asia",
     "tags": [
@@ -479,7 +511,7 @@
       "kkwaenggwari"
     ],
     "swingable": false,
-    "story": "A moderate 12/8 changdan \u2014 the most common folk cycle, swaying and dance-like. Vocalized \"deong-gi-deok kung deo-reo-reo-reo\" \u2014 the rhythmic DNA of countless Korean folk songs.",
+    "story": "A moderate 12/8 changdan — the most common folk cycle, swaying and dance-like. Vocalized \"deong-gi-deok kung deo-reo-reo-reo\" — the rhythmic DNA of countless Korean folk songs.",
     "relatedIds": [
       "samulnori",
       "semachi"
@@ -540,7 +572,7 @@
         1
       ]
     },
-    "defaultKit": "gamelan",
+    "defaultKit": "realEast",
     "country": "KR",
     "region": "east-asia",
     "tags": [
@@ -554,7 +586,7 @@
       "kkwaenggwari"
     ],
     "swingable": false,
-    "story": "A 9/8 changdan \u2014 three groups of three, lighter and more buoyant than gutgeori. Central to shaman music and folk songs with spiritual themes.",
+    "story": "A 9/8 changdan — three groups of three, lighter and more buoyant than gutgeori. Central to shaman music and folk songs with spiritual themes.",
     "relatedIds": [
       "gutgeori",
       "samulnori"
@@ -623,7 +655,7 @@
         0
       ]
     },
-    "defaultKit": "gamelan",
+    "defaultKit": "realEast",
     "country": "KR",
     "region": "east-asia",
     "tags": [
@@ -639,7 +671,7 @@
       "kkwaenggwari"
     ],
     "swingable": false,
-    "story": "\"Whirling\" \u2014 the fastest standard changdan, used for climactic passages of pansori and sanjo. Overwhelming rhythmic intensity as the gosu drummer drives the singer to catharsis.",
+    "story": "\"Whirling\" — the fastest standard changdan, used for climactic passages of pansori and sanjo. Overwhelming rhythmic intensity as the gosu drummer drives the singer to catharsis.",
     "relatedIds": [
       "samulnori",
       "gutgeori"
@@ -648,7 +680,7 @@
   {
     "id": "lion-dance",
     "name": "Lion Dance",
-    "origin": "China \u00b7 Cantonese",
+    "origin": "China · Cantonese",
     "tradition": "Martial-arts lion dance",
     "genre": "ceremonial",
     "timeSig": "4/4",
@@ -722,7 +754,7 @@
         0
       ]
     },
-    "defaultKit": "gamelan",
+    "defaultKit": "realEast",
     "country": "CN",
     "region": "east-asia",
     "tags": [
@@ -737,7 +769,7 @@
       "xiaobo"
     ],
     "swingable": false,
-    "story": "The walking-prowling pattern: the lion follows the drum. Big tanggu drum leads, gong and cymbal answer \u2014 every martial arts school has its own vocabulary, but the head-swaying rhythm is universal."
+    "story": "The walking-prowling pattern: the lion follows the drum. Big tanggu drum leads, gong and cymbal answer — every martial arts school has its own vocabulary, but the head-swaying rhythm is universal."
   },
   {
     "id": "bon-odori",
@@ -816,7 +848,7 @@
         1
       ]
     },
-    "defaultKit": "808",
+    "defaultKit": "realEast",
     "country": "JP",
     "region": "east-asia",
     "tags": [
@@ -833,7 +865,7 @@
       "shinobue"
     ],
     "swingable": false,
-    "story": "The Obon dance rhythm \u2014 a taiko drummer on a raised yagura scaffold at the circle's center, providing the heartbeat for a community welcoming ancestral spirits home. Insistent, hypnotic, built to sustain hours.",
+    "story": "The Obon dance rhythm — a taiko drummer on a raised yagura scaffold at the circle's center, providing the heartbeat for a community welcoming ancestral spirits home. Insistent, hypnotic, built to sustain hours.",
     "relatedIds": [
       "taiko-base",
       "taiko-matsuri"
@@ -841,8 +873,8 @@
   },
   {
     "id": "jingju-opera",
-    "name": "Jingju \u00b7 Opera Entrance",
-    "origin": "China \u00b7 Beijing",
+    "name": "Jingju · Opera Entrance",
+    "origin": "China · Beijing",
     "tradition": "Peking opera percussion",
     "genre": "ceremonial",
     "timeSig": "4/4",
@@ -934,7 +966,7 @@
         0
       ]
     },
-    "defaultKit": "gamelan",
+    "defaultKit": "realEast",
     "country": "CN",
     "region": "east-asia",
     "tags": [
@@ -950,9 +982,344 @@
       "xiaoluo"
     ],
     "swingable": false,
-    "story": "The bangu drum-master conducts the entire opera \u2014 paiban clapper marks the beat, daluo gong punctuates entrances, xiaoluo answers. Every pattern cues a specific dramatic action. Percussion as command language.",
+    "story": "The bangu drum-master conducts the entire opera — paiban clapper marks the beat, daluo gong punctuates entrances, xiaoluo answers. Every pattern cues a specific dramatic action. Percussion as command language.",
     "relatedIds": [
       "lion-dance"
+    ]
+  },
+  {
+    "id": "jungmori",
+    "name": "Jungmori Jangdan",
+    "origin": "Korea",
+    "tradition": "Pansori & Sanjo",
+    "genre": "classical",
+    "timeSig": "12/8",
+    "grouping": [
+      3,
+      3,
+      3,
+      3
+    ],
+    "stepUnit": 8,
+    "steps": 12,
+    "bpm": {
+      "default": 96,
+      "min": 76,
+      "max": 118
+    },
+    "difficulty": "intermediate",
+    "tracks": {
+      "KK": [
+        2,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        2,
+        0,
+        0,
+        0
+      ],
+      "SN": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        2,
+        0,
+        1,
+        0
+      ],
+      "HH": [
+        2,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        2,
+        0,
+        1,
+        0
+      ]
+    },
+    "mnemonics": [
+      "Deong",
+      "·",
+      "·",
+      "Kung",
+      "·",
+      "deok",
+      "Kung",
+      "·",
+      "TAK",
+      "·",
+      "deok",
+      "·"
+    ],
+    "defaultKit": "realEast",
+    "country": "KR",
+    "region": "east-asia",
+    "tags": [
+      "korea",
+      "jangdan",
+      "pansori",
+      "janggu",
+      "12-8"
+    ],
+    "instruments": [
+      "janggu",
+      "buk",
+      "gayageum"
+    ],
+    "swingable": false,
+    "story": "A stately 12-beat Korean jangdan central to pansori storytelling and sanjo instrumental solos. Its signature is the dramatic stick-crack accent landing on beat 9 rather than beat 1.",
+    "relatedIds": [
+      "gutgeori",
+      "samulnori"
+    ]
+  },
+  {
+    "id": "kachashi",
+    "name": "Kachāshī",
+    "origin": "Japan · Okinawa",
+    "tradition": "Ryukyuan festival dance",
+    "genre": "folk-dance",
+    "timeSig": "4/4",
+    "grouping": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "stepUnit": 16,
+    "steps": 16,
+    "bpm": {
+      "default": 560,
+      "min": 460,
+      "max": 660
+    },
+    "difficulty": "beginner",
+    "tracks": {
+      "KK": [
+        2,
+        0,
+        0,
+        1,
+        0,
+        0,
+        2,
+        0,
+        2,
+        0,
+        0,
+        1,
+        0,
+        0,
+        2,
+        0
+      ],
+      "SN": [
+        0,
+        0,
+        2,
+        0,
+        1,
+        0,
+        0,
+        2,
+        0,
+        0,
+        2,
+        0,
+        1,
+        0,
+        0,
+        2
+      ],
+      "HH": [
+        2,
+        0,
+        1,
+        0,
+        2,
+        0,
+        1,
+        0,
+        2,
+        0,
+        1,
+        0,
+        2,
+        0,
+        1,
+        0
+      ]
+    },
+    "mnemonics": [
+      "Don",
+      "·",
+      "ka",
+      "do",
+      "·",
+      "·",
+      "Don",
+      "ka",
+      "Don",
+      "·",
+      "ka",
+      "do",
+      "·",
+      "·",
+      "Don",
+      "ka"
+    ],
+    "defaultKit": "realEast",
+    "country": "JP",
+    "region": "east-asia",
+    "tags": [
+      "okinawa",
+      "ryukyu",
+      "paranku",
+      "festival",
+      "japan"
+    ],
+    "instruments": [
+      "paranku",
+      "shime-daiko",
+      "sanba",
+      "sanshin"
+    ],
+    "swingable": false,
+    "story": "Okinawa’s joyful finale dance (\"stirring together\"), driven by the handheld paranku drum and clicking sanba castanets as everyone raises their hands in celebration.",
+    "relatedIds": [
+      "taiko-base",
+      "bon-odori"
+    ]
+  },
+  {
+    "id": "oroshi-daiko",
+    "name": "Oroshi Taiko",
+    "origin": "Japan",
+    "tradition": "Kumi-daiko",
+    "genre": "ceremonial",
+    "timeSig": "4/4",
+    "grouping": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "stepUnit": 16,
+    "steps": 16,
+    "bpm": {
+      "default": 500,
+      "min": 360,
+      "max": 680
+    },
+    "difficulty": "intermediate",
+    "tracks": {
+      "KK": [
+        2,
+        0,
+        1,
+        0,
+        2,
+        0,
+        1,
+        1,
+        2,
+        1,
+        2,
+        1,
+        2,
+        2,
+        2,
+        2
+      ],
+      "SN": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        2,
+        1,
+        2,
+        1
+      ],
+      "HH": [
+        2,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0
+      ]
+    },
+    "mnemonics": [
+      "Don",
+      "·",
+      "do",
+      "·",
+      "Don",
+      "·",
+      "do",
+      "ko",
+      "Don",
+      "ko",
+      "Don",
+      "ko",
+      "Do",
+      "ko",
+      "Do",
+      "ko"
+    ],
+    "defaultKit": "realEast",
+    "country": "JP",
+    "region": "east-asia",
+    "tags": [
+      "taiko",
+      "oroshi",
+      "kumi-daiko",
+      "japan"
+    ],
+    "instruments": [
+      "ō-daiko",
+      "chū-daiko",
+      "hyōshigi"
+    ],
+    "swingable": false,
+    "story": "Named after a mountain wind rushing downhill, oroshi builds from spacious strikes into a dense doko-doko roll — a foundational kumi-daiko opening gesture.",
+    "relatedIds": [
+      "taiko-base",
+      "taiko-matsuri"
     ]
   }
 ]

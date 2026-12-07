@@ -139,6 +139,7 @@ export const PatternSchema: z.ZodType<Pattern> = z.object({
 
   // Content
   tracks: TracksSchema,
+  mnemonics: z.array(z.string()).optional(),
 
   // Kit
   defaultKit: KitIdSchema,

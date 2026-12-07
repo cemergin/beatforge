@@ -277,7 +277,7 @@
         0
       ]
     },
-    "defaultKit": "707",
+    "defaultKit": "acoustic",
     "region": "electronic-western",
     "tags": [
       "rock",
@@ -370,7 +370,7 @@
         0
       ]
     },
-    "defaultKit": "707",
+    "defaultKit": "acoustic",
     "region": "electronic-western",
     "tags": [
       "rock",
@@ -1036,7 +1036,7 @@
         2
       ]
     },
-    "defaultKit": "707",
+    "defaultKit": "acoustic",
     "country": "US",
     "region": "electronic-western",
     "tags": [
@@ -1136,7 +1136,7 @@
         0
       ]
     },
-    "defaultKit": "707",
+    "defaultKit": "acoustic",
     "country": "US",
     "region": "electronic-western",
     "tags": [
@@ -1229,7 +1229,7 @@
         0
       ]
     },
-    "defaultKit": "707",
+    "defaultKit": "acoustic",
     "country": "US",
     "region": "electronic-western",
     "tags": [
@@ -1348,7 +1348,7 @@
         0
       ]
     },
-    "defaultKit": "707",
+    "defaultKit": "acoustic",
     "country": "US",
     "region": "electronic-western",
     "tags": [
@@ -1441,7 +1441,7 @@
         0
       ]
     },
-    "defaultKit": "707",
+    "defaultKit": "acoustic",
     "country": "US",
     "region": "electronic-western",
     "tags": [
@@ -1532,7 +1532,7 @@
         0
       ]
     },
-    "defaultKit": "707",
+    "defaultKit": "acoustic",
     "country": "US",
     "region": "electronic-western",
     "tags": [
@@ -1633,7 +1633,7 @@
         0
       ]
     },
-    "defaultKit": "707",
+    "defaultKit": "acoustic",
     "country": "US",
     "region": "electronic-western",
     "tags": [
@@ -1744,7 +1744,7 @@
         0
       ]
     },
-    "defaultKit": "707",
+    "defaultKit": "acoustic",
     "country": "US",
     "region": "electronic-western",
     "tags": [
@@ -1931,7 +1931,7 @@
         0
       ]
     },
-    "defaultKit": "707",
+    "defaultKit": "acoustic",
     "country": "JM",
     "region": "electronic-western",
     "tags": [
@@ -3861,7 +3861,7 @@
         0
       ]
     },
-    "defaultKit": "707",
+    "defaultKit": "acoustic",
     "country": "US",
     "region": "electronic-western",
     "tags": [
@@ -3961,7 +3961,7 @@
         0
       ]
     },
-    "defaultKit": "707",
+    "defaultKit": "acoustic",
     "country": "US",
     "region": "electronic-western",
     "tags": [
@@ -4042,7 +4042,7 @@
         0
       ]
     },
-    "defaultKit": "707",
+    "defaultKit": "acoustic",
     "country": "US",
     "region": "electronic-western",
     "tags": [
@@ -4124,7 +4124,7 @@
         2
       ]
     },
-    "defaultKit": "707",
+    "defaultKit": "acoustic",
     "country": "US",
     "region": "electronic-western",
     "tags": [
@@ -4218,7 +4218,7 @@
         0
       ]
     },
-    "defaultKit": "707",
+    "defaultKit": "acoustic",
     "country": "BR",
     "region": "electronic-western",
     "tags": [
@@ -5274,6 +5274,272 @@
       "blues-shuffle",
       "shuffle-rock",
       "jazz-shuffle-purdie"
+    ]
+  },
+  {
+    "id": "jazz-take-five",
+    "name": "Cool Jazz 5/4",
+    "origin": "USA · West Coast Jazz",
+    "tradition": "Odd-meter jazz",
+    "genre": "jazz",
+    "timeSig": "5/4",
+    "grouping": [
+      3,
+      2
+    ],
+    "stepUnit": 4,
+    "steps": 5,
+    "bpm": {
+      "default": 170,
+      "min": 130,
+      "max": 210
+    },
+    "difficulty": "intermediate",
+    "tracks": {
+      "KK": [
+        2,
+        0,
+        0,
+        2,
+        0
+      ],
+      "SN": [
+        0,
+        1,
+        2,
+        0,
+        2
+      ],
+      "HH": [
+        2,
+        1,
+        2,
+        2,
+        1
+      ]
+    },
+    "mnemonics": [
+      "1",
+      "2",
+      "3!",
+      "4",
+      "5!"
+    ],
+    "defaultKit": "acoustic",
+    "country": "US",
+    "region": "electronic-western",
+    "tags": [
+      "jazz",
+      "5-4",
+      "odd-meter",
+      "cool-jazz",
+      "brubeck"
+    ],
+    "instruments": [
+      "ride cymbal",
+      "snare drum",
+      "bass drum",
+      "hi-hat"
+    ],
+    "swingable": true,
+    "swingDefault": 0.64,
+    "story": "Popularized by Joe Morello with the Dave Brubeck Quartet in 1959 — a relaxed 3+2 five-beat jazz vamp that brought asymmetric meter into the jazz mainstream.",
+    "relatedIds": [
+      "jazz-swing-medium",
+      "turk-aksagi"
+    ]
+  },
+  {
+    "id": "jazz-afro-cuban-68",
+    "name": "Afro-Cuban Jazz 6/8",
+    "origin": "USA · Cuba",
+    "tradition": "Modal & Latin Jazz",
+    "genre": "jazz",
+    "timeSig": "12/8",
+    "grouping": [
+      3,
+      3,
+      3,
+      3
+    ],
+    "stepUnit": 8,
+    "steps": 12,
+    "poly": true,
+    "bpm": {
+      "default": 136,
+      "min": 108,
+      "max": 172
+    },
+    "difficulty": "advanced",
+    "tracks": {
+      "KK": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        2,
+        0
+      ],
+      "SN": [
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        1
+      ],
+      "HH": [
+        2,
+        0,
+        2,
+        0,
+        2,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2
+      ],
+      "OH": {
+        "pattern": [
+          2,
+          0,
+          2,
+          0
+        ],
+        "subdivisions": 4,
+        "cycle": 4
+      }
+    },
+    "mnemonics": [
+      "1",
+      "·",
+      "2",
+      "·",
+      "3",
+      "4",
+      "·",
+      "5",
+      "·",
+      "6",
+      "·",
+      "7"
+    ],
+    "defaultKit": "acoustic",
+    "country": "US",
+    "region": "electronic-western",
+    "tags": [
+      "jazz",
+      "afro-cuban",
+      "6-8",
+      "polyrhythm",
+      "bell"
+    ],
+    "instruments": [
+      "ride cymbal",
+      "snare drum",
+      "bass drum",
+      "hi-hat"
+    ],
+    "swingable": false,
+    "story": "Where West African 12/8 bell timelines meet the modern jazz ride cymbal — layering the 7-stroke bell over a 4-beat hi-hat foot pulse.",
+    "relatedIds": [
+      "agbekor",
+      "jazz-swing-medium"
+    ]
+  },
+  {
+    "id": "jazz-7-4-odd",
+    "name": "Modern Jazz 7/4",
+    "origin": "USA · Contemporary Jazz",
+    "tradition": "Odd-meter jazz",
+    "genre": "jazz",
+    "timeSig": "7/4",
+    "grouping": [
+      4,
+      3
+    ],
+    "stepUnit": 4,
+    "steps": 7,
+    "bpm": {
+      "default": 145,
+      "min": 110,
+      "max": 185
+    },
+    "difficulty": "advanced",
+    "tracks": {
+      "KK": [
+        2,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0
+      ],
+      "SN": [
+        0,
+        0,
+        2,
+        0,
+        0,
+        2,
+        0
+      ],
+      "HH": [
+        2,
+        1,
+        2,
+        1,
+        2,
+        1,
+        1
+      ]
+    },
+    "mnemonics": [
+      "1",
+      "2",
+      "3!",
+      "4",
+      "5",
+      "6!",
+      "7"
+    ],
+    "defaultKit": "acoustic",
+    "country": "US",
+    "region": "electronic-western",
+    "tags": [
+      "jazz",
+      "7-4",
+      "odd-meter",
+      "modern-jazz"
+    ],
+    "instruments": [
+      "ride cymbal",
+      "snare drum",
+      "bass drum",
+      "hi-hat"
+    ],
+    "swingable": true,
+    "swingDefault": 0.62,
+    "story": "A flowing 4+3 seven-beat jazz cycle heard across modern post-bop and ECM recordings — feeling like a bar of 4/4 seamlessly answered by a bar of 3/4.",
+    "relatedIds": [
+      "jazz-take-five",
+      "jazz-waltz"
     ]
   }
 ]

@@ -67,6 +67,15 @@
       "horon",
       "eleno-mome",
       "trite-puti"
+    ],
+    "mnemonics": [
+      "Ta",
+      "ka",
+      "Ta",
+      "ka",
+      "Ta",
+      "ka",
+      "di"
     ]
   },
   {
@@ -146,7 +155,20 @@
       "tapan"
     ],
     "swingable": false,
-    "story": "11/8 stomping through a tavern. The long beat is in the middle here."
+    "story": "11/8 stomping through a tavern. The long beat is in the middle here.",
+    "mnemonics": [
+      "Ta",
+      "ka",
+      "Ta",
+      "ka",
+      "Ta",
+      "ka",
+      "di",
+      "Ta",
+      "ka",
+      "Ta",
+      "ka"
+    ]
   },
   {
     "id": "daichovo",

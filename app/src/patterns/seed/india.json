@@ -97,6 +97,24 @@
       "tilwada",
       "bollywood-classic",
       "afghan-tabla-dhol"
+    ],
+    "mnemonics": [
+      "Dha",
+      "Dhin",
+      "Dhin",
+      "Dha",
+      "Dha",
+      "Dhin",
+      "Dhin",
+      "Dha",
+      "Dha",
+      "Tin",
+      "Tin",
+      "Ta",
+      "Ta",
+      "Dhin",
+      "Dhin",
+      "Dha"
     ]
   },
   {
@@ -165,6 +183,14 @@
       "reng",
       "mahur-68",
       "afghan-tabla-dhol"
+    ],
+    "mnemonics": [
+      "Dha",
+      "Dhi",
+      "Na",
+      "Dha",
+      "Ti",
+      "Na"
     ]
   },
   {
@@ -231,7 +257,16 @@
       "sitar"
     ],
     "swingable": false,
-    "story": "Rupak is unusual — the first beat (sam) is actually a khali (empty) stroke. The cycle starts weak and resolves inward."
+    "story": "Rupak is unusual — the first beat (sam) is actually a khali (empty) stroke. The cycle starts weak and resolves inward.",
+    "mnemonics": [
+      "Tin",
+      "Tin",
+      "Na",
+      "Dhi",
+      "Na",
+      "Dhi",
+      "Na"
+    ]
   },
   {
     "id": "ektal",
@@ -315,7 +350,21 @@
       "voice"
     ],
     "swingable": false,
-    "story": "12 beats, six vibhags. At vilambit tempo each beat becomes a canvas — the master tabla player elaborates endlessly between the landmarks."
+    "story": "12 beats, six vibhags. At vilambit tempo each beat becomes a canvas — the master tabla player elaborates endlessly between the landmarks.",
+    "mnemonics": [
+      "Dhin",
+      "Dhin",
+      "Dha",
+      "Ge",
+      "Ti",
+      "Ra",
+      "Tu",
+      "Na",
+      "Kat",
+      "Ta",
+      "Dha",
+      "Ge"
+    ]
   },
   {
     "id": "jhaptal",
@@ -394,6 +443,18 @@
     "story": "10 beats grouped 2+3+2+3 — the same skeleton as Ottoman Curcuna, but arrived at through a completely different tradition.",
     "relatedIds": [
       "curcuna"
+    ],
+    "mnemonics": [
+      "Dhi",
+      "Na",
+      "Dhi",
+      "Dhi",
+      "Na",
+      "Ti",
+      "Na",
+      "Dhi",
+      "Dhi",
+      "Na"
     ]
   },
   {
@@ -469,6 +530,16 @@
       "bollywood-classic",
       "dadra",
       "afghan-tabla-dhol"
+    ],
+    "mnemonics": [
+      "Dha",
+      "Ge",
+      "Na",
+      "Ti",
+      "Na",
+      "Ka",
+      "Dhi",
+      "Na"
     ]
   },
   {
@@ -733,7 +804,25 @@
       "veena"
     ],
     "swingable": false,
-    "story": "The most common Carnatic tala — \"adi\" means \"first\" or \"primary.\" 8 beats: laghu, drutam, drutam. The bedrock of South Indian classical music."
+    "story": "The most common Carnatic tala — \"adi\" means \"first\" or \"primary.\" 8 beats: laghu, drutam, drutam. The bedrock of South Indian classical music.",
+    "mnemonics": [
+      "Ta",
+      "Ka",
+      "Di",
+      "Mi",
+      "Ta",
+      "Ka",
+      "Ju",
+      "Nu",
+      "Ta",
+      "Ka",
+      "Di",
+      "Mi",
+      "Ta",
+      "Ka",
+      "Ju",
+      "Nu"
+    ]
   },
   {
     "id": "khanda-chapu",

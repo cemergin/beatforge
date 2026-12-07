@@ -963,6 +963,7 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
           onToggleMute={session.toggleMute}
           onToggleSolo={session.toggleSolo}
           onClearMuteSolo={session.clearMuteSolo}
+          mnemonics={pattern.mnemonics}
           poly={pattern.poly}
           footerActions={
             <div className="bf-grid-foot-actions">

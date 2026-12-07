@@ -2,7 +2,7 @@
   {
     "id": "huayno",
     "name": "Huayno",
-    "origin": "Peru \u00b7 Bolivia \u00b7 Ecuador \u00b7 Andean highlands",
+    "origin": "Peru · Bolivia · Ecuador · Andean highlands",
     "tradition": "Pan-Andean couple dance",
     "genre": "folk-dance",
     "timeSig": "2/4",
@@ -50,7 +50,7 @@
         1
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "congas",
     "country": "PE",
     "region": "andean-south-america",
     "tags": [
@@ -66,7 +66,7 @@
       "quena"
     ],
     "swingable": false,
-    "story": "The Andes' most widespread dance \u2014 a pre-Hispanic heartbeat that still fills every highland festival from Cuzco to La Paz. The bounce is quarter-eighth-eighth: long-short-short.",
+    "story": "The Andes' most widespread dance — a pre-Hispanic heartbeat that still fills every highland festival from Cuzco to La Paz. The bounce is quarter-eighth-eighth: long-short-short.",
     "relatedIds": [
       "carnavalito",
       "cueca"
@@ -75,7 +75,7 @@
   {
     "id": "chacarera",
     "name": "Chacarera",
-    "origin": "Argentina \u00b7 Santiago del Estero",
+    "origin": "Argentina · Santiago del Estero",
     "tradition": "Northwestern Argentine folk",
     "genre": "folk-dance",
     "timeSig": "12/8",
@@ -137,22 +137,22 @@
         1
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "congas",
     "country": "AR",
     "region": "andean-south-america",
     "tags": [
       "argentina",
-      "bombo-leg\u00fcero",
+      "bombo-legüero",
       "zapateo",
       "6-8"
     ],
     "instruments": [
-      "bombo leg\u00fcero",
+      "bombo legüero",
       "guitar",
       "violin"
     ],
     "swingable": false,
-    "story": "From the dry province of Santiago del Estero. The bombo leg\u00fcero \u2014 a huge poncho-wrapped bass drum \u2014 alternates head and rim to build the chacarera's signature galloping feel.",
+    "story": "From the dry province of Santiago del Estero. The bombo legüero — a huge poncho-wrapped bass drum — alternates head and rim to build the chacarera's signature galloping feel.",
     "relatedIds": [
       "zamba"
     ]
@@ -160,7 +160,7 @@
   {
     "id": "zamba",
     "name": "Zamba",
-    "origin": "Argentina \u00b7 Northwest",
+    "origin": "Argentina · Northwest",
     "tradition": "Slow romantic folk dance",
     "genre": "folk-dance",
     "timeSig": "12/8",
@@ -222,21 +222,21 @@
         0
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "congas",
     "country": "AR",
     "region": "andean-south-america",
     "tags": [
       "argentina",
-      "bombo-leg\u00fcero",
-      "pa\u00f1uelo",
+      "bombo-legüero",
+      "pañuelo",
       "slow"
     ],
     "instruments": [
-      "bombo leg\u00fcero",
+      "bombo legüero",
       "guitar"
     ],
     "swingable": false,
-    "story": "Not to be confused with Brazilian samba \u2014 zamba is a slow, contemplative courtship dance where partners circle each other behind waving handkerchiefs. Atahualpa Yupanqui's heartland.",
+    "story": "Not to be confused with Brazilian samba — zamba is a slow, contemplative courtship dance where partners circle each other behind waving handkerchiefs. Atahualpa Yupanqui's heartland.",
     "relatedIds": [
       "chacarera",
       "cueca"
@@ -245,7 +245,7 @@
   {
     "id": "cueca",
     "name": "Cueca",
-    "origin": "Chile \u00b7 Bolivia \u00b7 Argentina",
+    "origin": "Chile · Bolivia · Argentina",
     "tradition": "National courtship dance",
     "genre": "folk-dance",
     "timeSig": "12/8",
@@ -307,14 +307,14 @@
         0
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "congas",
     "country": "CL",
     "region": "andean-south-america",
     "tags": [
       "cueca",
       "sesquialtera",
       "chile",
-      "pa\u00f1uelo"
+      "pañuelo"
     ],
     "instruments": [
       "guitar",
@@ -322,7 +322,7 @@
       "handclaps"
     ],
     "swingable": false,
-    "story": "Chile's national dance (declared 1979). A rooster courts a hen \u2014 handkerchiefs wave overhead, feet stamp the sesqui\u00e1ltera, where 6/8 melody and 3/4 claps occupy the same bar.",
+    "story": "Chile's national dance (declared 1979). A rooster courts a hen — handkerchiefs wave overhead, feet stamp the sesquiáltera, where 6/8 melody and 3/4 claps occupy the same bar.",
     "relatedIds": [
       "zamba",
       "chacarera",
@@ -333,7 +333,7 @@
   {
     "id": "carnavalito",
     "name": "Carnavalito",
-    "origin": "Argentina \u00b7 Bolivia \u00b7 Altiplano",
+    "origin": "Argentina · Bolivia · Altiplano",
     "tradition": "Andean carnival dance",
     "genre": "folk-dance",
     "timeSig": "2/4",
@@ -381,7 +381,7 @@
         1
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "congas",
     "country": "AR",
     "region": "andean-south-america",
     "tags": [
@@ -396,9 +396,530 @@
       "siku"
     ],
     "swingable": false,
-    "story": "The festive cousin of huayno \u2014 faster, brighter, the sound of Andean carnival snaking through the Quebrada de Humahuaca behind panpipes and charango.",
+    "story": "The festive cousin of huayno — faster, brighter, the sound of Andean carnival snaking through the Quebrada de Humahuaca behind panpipes and charango.",
     "relatedIds": [
       "huayno"
+    ]
+  },
+  {
+    "id": "festejo",
+    "name": "Festejo",
+    "origin": "Peru · Coastal Afro-Peruvian",
+    "tradition": "Afro-Peruvian dance",
+    "genre": "folk-dance",
+    "timeSig": "12/8",
+    "grouping": [
+      3,
+      3,
+      3,
+      3
+    ],
+    "stepUnit": 8,
+    "steps": 12,
+    "bpm": {
+      "default": 165,
+      "min": 130,
+      "max": 205
+    },
+    "difficulty": "intermediate",
+    "tracks": {
+      "KK": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        1,
+        2,
+        0,
+        0,
+        0,
+        2,
+        0
+      ],
+      "SN": [
+        0,
+        0,
+        2,
+        0,
+        2,
+        0,
+        0,
+        0,
+        2,
+        2,
+        0,
+        1
+      ],
+      "HH": [
+        1,
+        0,
+        1,
+        2,
+        0,
+        1,
+        1,
+        0,
+        1,
+        2,
+        0,
+        1
+      ]
+    },
+    "mnemonics": [
+      "Bum",
+      "·",
+      "pa",
+      "·",
+      "pa",
+      "bum",
+      "Bum",
+      "·",
+      "pa",
+      "PA",
+      "Bum",
+      "pa"
+    ],
+    "defaultKit": "congas",
+    "country": "PE",
+    "region": "andean-south-america",
+    "tags": [
+      "afro-peruvian",
+      "cajon",
+      "festejo",
+      "peru",
+      "12-8"
+    ],
+    "instruments": [
+      "cajón",
+      "cajita",
+      "quijada",
+      "cowbell"
+    ],
+    "swingable": false,
+    "story": "The celebratory flagship of coastal Afro-Peruvian music. Born from enslaved communities who fashioned wooden shipping crates into the cajón, festejo drives dancers with an elastic 12/8 bounce and sharp rim slaps.",
+    "relatedIds": [
+      "lando",
+      "chacarera"
+    ]
+  },
+  {
+    "id": "lando",
+    "name": "Landó",
+    "origin": "Peru · Coastal Afro-Peruvian",
+    "tradition": "Afro-Peruvian cross-rhythm",
+    "genre": "folk-dance",
+    "timeSig": "12/8",
+    "grouping": [
+      3,
+      3,
+      3,
+      3
+    ],
+    "stepUnit": 8,
+    "steps": 12,
+    "poly": true,
+    "bpm": {
+      "default": 108,
+      "min": 84,
+      "max": 132
+    },
+    "difficulty": "advanced",
+    "tracks": {
+      "KK": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        2,
+        0
+      ],
+      "SN": [
+        0,
+        0,
+        0,
+        2,
+        0,
+        1,
+        0,
+        0,
+        0,
+        2,
+        0,
+        1
+      ],
+      "HH": {
+        "pattern": [
+          2,
+          0,
+          1,
+          2,
+          0,
+          1
+        ],
+        "subdivisions": 6,
+        "cycle": 6
+      }
+    },
+    "mnemonics": [
+      "Bum",
+      "·",
+      "·",
+      "Pa",
+      "·",
+      "ti",
+      "·",
+      "Bum",
+      "·",
+      "Pa",
+      "Bum",
+      "ti"
+    ],
+    "defaultKit": "congas",
+    "country": "PE",
+    "region": "andean-south-america",
+    "tags": [
+      "afro-peruvian",
+      "cajon",
+      "lando",
+      "polyrhythm",
+      "peru"
+    ],
+    "instruments": [
+      "cajón",
+      "quijada",
+      "acoustic guitar"
+    ],
+    "swingable": false,
+    "story": "Tracing its lineage to the Angolan londu, landó is Peru’s soulful, suspended cross-rhythm — superimposing 12/8 and 6/4 so bass strokes pull against the phrasing with blues-like weight.",
+    "relatedIds": [
+      "festejo",
+      "zamba"
+    ]
+  },
+  {
+    "id": "candombe",
+    "name": "Candombe",
+    "origin": "Uruguay · Montevideo",
+    "tradition": "Afro-Uruguayan tamboril trio",
+    "genre": "folk-dance",
+    "timeSig": "4/4",
+    "grouping": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "stepUnit": 16,
+    "steps": 16,
+    "bpm": {
+      "default": 460,
+      "min": 380,
+      "max": 540
+    },
+    "difficulty": "intermediate",
+    "tracks": {
+      "KK": [
+        2,
+        0,
+        0,
+        2,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        2,
+        0,
+        2,
+        0,
+        0,
+        0
+      ],
+      "SN": [
+        0,
+        1,
+        2,
+        0,
+        0,
+        1,
+        2,
+        0,
+        0,
+        1,
+        2,
+        0,
+        0,
+        1,
+        2,
+        0
+      ],
+      "HH": [
+        2,
+        0,
+        0,
+        2,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        2,
+        0,
+        2,
+        0,
+        0,
+        0
+      ]
+    },
+    "mnemonics": [
+      "Ma",
+      "·",
+      "·",
+      "de",
+      "·",
+      "·",
+      "ra",
+      "·",
+      "·",
+      "·",
+      "Ma",
+      "·",
+      "de",
+      "·",
+      "·",
+      "·"
+    ],
+    "defaultKit": "congas",
+    "country": "UY",
+    "region": "andean-south-america",
+    "tags": [
+      "uruguay",
+      "candombe",
+      "montevideo",
+      "clave",
+      "tamboril"
+    ],
+    "instruments": [
+      "chico",
+      "repique",
+      "piano drum"
+    ],
+    "swingable": false,
+    "story": "Montevideo’s UNESCO-recognized street drumming tradition. Three barrel drums — high chico (steady ostinato), mid repique (improvising), and bass piano — lock around the wooden clave (madera) timeline.",
+    "relatedIds": [
+      "son-clave",
+      "milonga"
+    ]
+  },
+  {
+    "id": "tinku",
+    "name": "Tinku",
+    "origin": "Bolivia · Potosí highlands",
+    "tradition": "Andean ritual encounter",
+    "genre": "ceremonial",
+    "timeSig": "2/4",
+    "grouping": [
+      4,
+      4
+    ],
+    "stepUnit": 16,
+    "steps": 8,
+    "bpm": {
+      "default": 420,
+      "min": 340,
+      "max": 500
+    },
+    "difficulty": "beginner",
+    "tracks": {
+      "KK": [
+        2,
+        0,
+        0,
+        0,
+        2,
+        0,
+        1,
+        0
+      ],
+      "SN": [
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        2,
+        1
+      ],
+      "HH": [
+        2,
+        0,
+        1,
+        1,
+        2,
+        0,
+        1,
+        1
+      ]
+    },
+    "mnemonics": [
+      "Bum",
+      "·",
+      "Tak",
+      "·",
+      "Bum",
+      "·",
+      "Tak",
+      "ka"
+    ],
+    "defaultKit": "frameDrum",
+    "country": "BO",
+    "region": "andean-south-america",
+    "tags": [
+      "bolivia",
+      "andean",
+      "tinku",
+      "potosi",
+      "bombo"
+    ],
+    "instruments": [
+      "bombo",
+      "charango",
+      "zampoña"
+    ],
+    "swingable": false,
+    "story": "From northern Potosí in the Bolivian Andes, tinku (\"encounter\" in Quechua) accompanies ritual community gatherings with a heavy, grounded stomping pulse.",
+    "relatedIds": [
+      "huayno",
+      "carnavalito"
+    ]
+  },
+  {
+    "id": "milonga",
+    "name": "Milonga",
+    "origin": "Argentina · Uruguay · Río de la Plata",
+    "tradition": "Rioplatense habanera lineage",
+    "genre": "folk-dance",
+    "timeSig": "4/4",
+    "grouping": [
+      3,
+      3,
+      2,
+      3,
+      3,
+      2
+    ],
+    "stepUnit": 16,
+    "steps": 16,
+    "bpm": {
+      "default": 420,
+      "min": 340,
+      "max": 500
+    },
+    "difficulty": "beginner",
+    "tracks": {
+      "KK": [
+        2,
+        0,
+        0,
+        2,
+        0,
+        0,
+        2,
+        0,
+        2,
+        0,
+        0,
+        2,
+        0,
+        0,
+        2,
+        0
+      ],
+      "SN": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0
+      ],
+      "HH": [
+        1,
+        0,
+        1,
+        2,
+        0,
+        1,
+        2,
+        0,
+        1,
+        0,
+        1,
+        2,
+        0,
+        1,
+        2,
+        0
+      ]
+    },
+    "mnemonics": [
+      "Dum",
+      "·",
+      "·",
+      "Dum",
+      "·",
+      "·",
+      "Tak",
+      "·",
+      "Dum",
+      "·",
+      "·",
+      "Dum",
+      "·",
+      "·",
+      "Tak",
+      "·"
+    ],
+    "defaultKit": "congas",
+    "country": "AR",
+    "region": "andean-south-america",
+    "tags": [
+      "argentina",
+      "uruguay",
+      "milonga",
+      "tango",
+      "tresillo"
+    ],
+    "instruments": [
+      "guitar",
+      "bandoneón",
+      "bombo"
+    ],
+    "swingable": false,
+    "story": "The 3-3-2 tresillo heartbeat of Buenos Aires and Montevideo — descended from the Afro-Cuban habanera and candombe, and the rhythmic ancestor of tango.",
+    "relatedIds": [
+      "candombe",
+      "son-clave"
     ]
   }
 ]

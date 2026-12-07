@@ -4617,6 +4617,43 @@ input[type="range"]:disabled {
   }
 }
 
+/* ── Spoken vocal mnemonics strip (bols, düm-tek, shōga, compás) ── */
+.bf-mnemonics {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 8px;
+  background: var(--bg-sunk);
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-md);
+}
+.bf-mnemonics.is-detail {
+  justify-content: flex-start;
+}
+.bf-mnemonic-cell {
+  padding: 2px 6px;
+  border-radius: var(--r-xs);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--fg);
+  background: var(--bg-2);
+  border: var(--bw-1) solid var(--line);
+  transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+}
+.bf-mnemonic-cell.rest {
+  color: var(--muted);
+  opacity: 0.55;
+  background: transparent;
+  border-color: transparent;
+}
+.bf-mnemonic-cell.now {
+  background: var(--accent-btn);
+  color: var(--accent-fg);
+  border-color: var(--accent-btn);
+}
+
 /* ── Respect reduced-motion preference ── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

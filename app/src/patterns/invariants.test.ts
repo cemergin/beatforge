@@ -229,4 +229,29 @@ describe('Pattern library invariants', () => {
       expect(res.success, `preset "${name}" failed schema`).toBe(true);
     }
   });
+
+  it('every pattern mnemonics array matches pattern.steps length', () => {
+    const bad = scan((p) => {
+      if (!p.mnemonics) return null;
+      return p.mnemonics.length === p.steps
+        ? null
+        : `mnemonics length ${p.mnemonics.length} !== steps ${p.steps}`;
+    });
+    expect(bad).toEqual([]);
+  });
+
+  it('lancaran colotomic gong closes beat 16 and kempul lands on beats 6,10,14', () => {
+    const p = PATTERNS.find((x) => x.id === 'lancaran')!;
+    const kk = trackMeta(p.tracks.KK!, p.steps).pattern;
+    const oh = trackMeta(p.tracks.OH!, p.steps).pattern;
+    expect(kk.flatMap((v, i) => (v > 0 ? [i] : []))).toEqual([15]);
+    expect(oh.flatMap((v, i) => (v > 0 ? [i] : []))).toEqual([5, 9, 13]);
+  });
+
+  it('buleria and solea use canonical 12-beat Flamenco grouping [3,3,2,2,2]', () => {
+    for (const id of ['buleria', 'solea', 'alegrias']) {
+      const p = PATTERNS.find((x) => x.id === id)!;
+      expect(p.grouping).toEqual([3, 3, 2, 2, 2]);
+    }
+  });
 });

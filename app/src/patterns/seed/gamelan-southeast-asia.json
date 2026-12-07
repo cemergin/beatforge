@@ -81,7 +81,6 @@
         0,
         0,
         0,
-        0,
         2,
         0,
         0,
@@ -91,6 +90,7 @@
         0,
         0,
         2,
+        0,
         0
       ],
       "CP": [
@@ -128,7 +128,25 @@
       "saron"
     ],
     "swingable": false,
-    "story": "The shortest standard Javanese gongan — lively and fast. The gong ageng closes the 16-beat cycle, kenong marks each kenongan, and kempul fills in the middle."
+    "story": "The shortest standard Javanese gongan — lively and fast. The gong ageng closes the 16-beat cycle, kenong marks each kenongan, and kempul fills in the middle.",
+    "mnemonics": [
+      "T",
+      "W",
+      "T",
+      "N",
+      "T",
+      "P",
+      "T",
+      "N",
+      "T",
+      "P",
+      "T",
+      "N",
+      "T",
+      "P",
+      "T",
+      "G"
+    ]
   },
   {
     "id": "kotekan",
@@ -442,8 +460,8 @@
         0,
         0,
         0,
-        0,
         2,
+        0,
         0,
         0,
         0
@@ -488,6 +506,24 @@
     "relatedIds": [
       "gendhing-sederhana",
       "ladrang"
+    ],
+    "mnemonics": [
+      "T",
+      "·",
+      "T",
+      "W",
+      "T",
+      "·",
+      "T",
+      "N",
+      "T",
+      "·",
+      "T",
+      "P",
+      "T",
+      "·",
+      "T",
+      "G"
     ]
   },
   {
@@ -626,7 +662,6 @@
         0,
         0,
         0,
-        0,
         2,
         0,
         0,
@@ -644,6 +679,7 @@
         0,
         0,
         2,
+        0,
         0,
         0,
         0

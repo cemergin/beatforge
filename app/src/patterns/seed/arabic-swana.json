@@ -98,6 +98,24 @@
       "taarab",
       "shaabi-egyptian",
       "chiftetelli"
+    ],
+    "mnemonics": [
+      "Dum",
+      "·",
+      "Tak",
+      "·",
+      "·",
+      "·",
+      "Tak",
+      "·",
+      "Dum",
+      "·",
+      "·",
+      "·",
+      "Tak",
+      "·",
+      "·",
+      "·"
     ]
   },
   {
@@ -196,6 +214,24 @@
       "maqsoum",
       "saidi",
       "shaabi-egyptian"
+    ],
+    "mnemonics": [
+      "Dum",
+      "·",
+      "Dum",
+      "·",
+      "·",
+      "·",
+      "Tak",
+      "·",
+      "Dum",
+      "·",
+      "·",
+      "·",
+      "Tak",
+      "·",
+      "·",
+      "·"
     ]
   },
   {
@@ -290,7 +326,25 @@
       "rababa"
     ],
     "swingable": false,
-    "story": "The rhythm of the Sa'id region — Upper Egypt's stick-fighting dance. Heavy and martial, with a double-doum stomp that shakes the floor."
+    "story": "The rhythm of the Sa'id region — Upper Egypt's stick-fighting dance. Heavy and martial, with a double-doum stomp that shakes the floor.",
+    "mnemonics": [
+      "Dum",
+      "·",
+      "Tak",
+      "·",
+      "·",
+      "·",
+      "Dum",
+      "·",
+      "Dum",
+      "·",
+      "·",
+      "·",
+      "Tak",
+      "·",
+      "·",
+      "·"
+    ]
   },
   {
     "id": "masmoudi-kebir",
@@ -681,6 +735,18 @@
       "curcuna-fast",
       "curcuna",
       "jurjina"
+    ],
+    "mnemonics": [
+      "Dum",
+      "·",
+      "·",
+      "Tak",
+      "·",
+      "Dum",
+      "Dum",
+      "Tak",
+      "·",
+      "·"
     ]
   },
   {
@@ -847,7 +913,17 @@
       "riqq"
     ],
     "swingable": false,
-    "story": "\"Wrapped\" or \"rolled\" — a fast 2/4 that propels dancers forward. Every belly-dance finale, every climactic pop chorus. If the song is about to peak, Malfuf is underneath."
+    "story": "\"Wrapped\" or \"rolled\" — a fast 2/4 that propels dancers forward. Every belly-dance finale, every climactic pop chorus. If the song is about to peak, Malfuf is underneath.",
+    "mnemonics": [
+      "Dum",
+      "·",
+      "·",
+      "Tak",
+      "·",
+      "·",
+      "Tak",
+      "·"
+    ]
   },
   {
     "id": "fallahi",

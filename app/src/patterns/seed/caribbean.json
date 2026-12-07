@@ -2,7 +2,7 @@
   {
     "id": "reggaeton-dembow",
     "name": "Reggaeton Dembow",
-    "origin": "Puerto Rico \u00b7 Dominican Republic",
+    "origin": "Puerto Rico · Dominican Republic",
     "tradition": "Urbano",
     "genre": "popular",
     "timeSig": "4/4",
@@ -91,7 +91,7 @@
       "timbale"
     ],
     "swingable": false,
-    "story": "The dembow riddim that conquered the world \u2014 Jamaican dancehall mutated through Panama, Puerto Rico and the DR into the global sound of reggaeton.",
+    "story": "The dembow riddim that conquered the world — Jamaican dancehall mutated through Panama, Puerto Rico and the DR into the global sound of reggaeton.",
     "relatedIds": [
       "dancehall",
       "moombahton",
@@ -289,7 +289,7 @@
       "bass"
     ],
     "swingable": false,
-    "story": "Nemours Jean-Baptiste's 1955 invention \u2014 a slow, sensual grind built on cowbell, tanbou, and bass. Haiti's national sound, and UNESCO heritage since 2025.",
+    "story": "Nemours Jean-Baptiste's 1955 invention — a slow, sensual grind built on cowbell, tanbou, and bass. Haiti's national sound, and UNESCO heritage since 2025.",
     "relatedIds": [
       "zouk-bass",
       "kizomba",
@@ -373,7 +373,7 @@
         1
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "latin",
     "country": "TT",
     "region": "caribbean",
     "tags": [
@@ -388,7 +388,7 @@
       "tassa"
     ],
     "swingable": false,
-    "story": "Lord Shorty's 1970s fusion of calypso with East Indian rhythms \u2014 the \"soul of calypso.\" The signature hi-hat opens on the last sixteenth of every beat.",
+    "story": "Lord Shorty's 1970s fusion of calypso with East Indian rhythms — the \"soul of calypso.\" The signature hi-hat opens on the last sixteenth of every beat.",
     "relatedIds": [
       "calypso",
       "bhangra"
@@ -471,7 +471,7 @@
         0
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "latin",
     "country": "TT",
     "region": "caribbean",
     "tags": [
@@ -486,7 +486,7 @@
       "steel pan"
     ],
     "swingable": true,
-    "story": "Trinidad's newspaper of the people \u2014 Lord Kitchener and Mighty Sparrow used the form to praise, satirise, and scandalise. The lilt swings around the offbeats.",
+    "story": "Trinidad's newspaper of the people — Lord Kitchener and Mighty Sparrow used the form to praise, satirise, and scandalise. The lilt swings around the offbeats.",
     "relatedIds": [
       "soca",
       "mento"
@@ -570,7 +570,7 @@
         0
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "latin",
     "country": "JM",
     "region": "caribbean",
     "tags": [
@@ -585,7 +585,7 @@
       "hand drum"
     ],
     "swingable": true,
-    "story": "Before ska, before reggae \u2014 mento was Jamaica's own folk music. Banjo, rumba box, and bawdy social commentary. The Jolly Boys from Port Antonio carried it into the 21st century.",
+    "story": "Before ska, before reggae — mento was Jamaica's own folk music. Banjo, rumba box, and bawdy social commentary. The Jolly Boys from Port Antonio carried it into the 21st century.",
     "relatedIds": [
       "calypso",
       "ska"
@@ -595,7 +595,7 @@
   {
     "id": "ska",
     "name": "Ska",
-    "origin": "Jamaica \u00b7 Kingston",
+    "origin": "Jamaica · Kingston",
     "tradition": "Skatalites / Studio One",
     "genre": "popular",
     "timeSig": "4/4",
@@ -687,7 +687,7 @@
         0
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "acoustic",
     "country": "JM",
     "region": "caribbean",
     "tags": [
@@ -702,7 +702,7 @@
       "piano"
     ],
     "swingable": false,
-    "story": "Jamaica 1962 \u2014 the year of independence and the year the offbeat became a national identity. Lloyd Knibb's drums turned American R&B inside out.",
+    "story": "Jamaica 1962 — the year of independence and the year the offbeat became a national identity. Lloyd Knibb's drums turned American R&B inside out.",
     "relatedIds": [
       "rocksteady",
       "jamaica-one-drop",
@@ -713,7 +713,7 @@
   {
     "id": "rocksteady",
     "name": "Rocksteady",
-    "origin": "Jamaica \u00b7 Kingston",
+    "origin": "Jamaica · Kingston",
     "tradition": "Alton Ellis / Studio One",
     "genre": "popular",
     "timeSig": "4/4",
@@ -805,7 +805,7 @@
         0
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "acoustic",
     "country": "JM",
     "region": "caribbean",
     "tags": [
@@ -820,7 +820,7 @@
       "bubble organ"
     ],
     "swingable": false,
-    "story": "Summer 1966 \u2014 the music slowed down. Nobody is sure why, but when it did, space opened up for the bass to step forward and become the lead instrument.",
+    "story": "Summer 1966 — the music slowed down. Nobody is sure why, but when it did, space opened up for the bass to step forward and become the lead instrument.",
     "relatedIds": [
       "ska",
       "jamaica-one-drop"
@@ -921,7 +921,7 @@
         0
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "acoustic",
     "country": "JM",
     "region": "caribbean",
     "tags": [
@@ -936,7 +936,7 @@
       "skank guitar"
     ],
     "swingable": false,
-    "story": "Beat 1 is empty \u2014 dropped. Carlton Barrett turned the downbeat's absence into gravity itself. Everything leans toward the snare-kick unison on beat 3.",
+    "story": "Beat 1 is empty — dropped. Carlton Barrett turned the downbeat's absence into gravity itself. Everything leans toward the snare-kick unison on beat 3.",
     "relatedIds": [
       "rocksteady",
       "jamaica-rockers",
@@ -1040,7 +1040,7 @@
         0
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "acoustic",
     "country": "JM",
     "region": "caribbean",
     "tags": [
@@ -1055,7 +1055,7 @@
       "skank guitar"
     ],
     "swingable": false,
-    "story": "Sly Dunbar's answer to the one-drop \u2014 put the kick back on beat 1 AND beat 3. Harder, more driving, built for dub plates at the dance.",
+    "story": "Sly Dunbar's answer to the one-drop — put the kick back on beat 1 AND beat 3. Harder, more driving, built for dub plates at the dance.",
     "relatedIds": [
       "jamaica-one-drop",
       "jamaica-steppers"
@@ -1156,7 +1156,7 @@
         0
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "acoustic",
     "country": "JM",
     "region": "caribbean",
     "tags": [
@@ -1171,7 +1171,7 @@
       "skank guitar"
     ],
     "swingable": false,
-    "story": "Four on the floor, reggae style. \"Exodus,\" \"Marcus Garvey\" \u2014 the ancestor of the whole electronic dance family.",
+    "story": "Four on the floor, reggae style. \"Exodus,\" \"Marcus Garvey\" — the ancestor of the whole electronic dance family.",
     "relatedIds": [
       "jamaica-one-drop",
       "jamaica-rockers"
@@ -1254,7 +1254,7 @@
         0
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "latin",
     "country": "DO",
     "region": "caribbean",
     "tags": [
@@ -1264,12 +1264,12 @@
       "derecho"
     ],
     "instruments": [
-      "bong\u00f3",
-      "g\u00fcira",
+      "bongó",
+      "güira",
       "guitar"
     ],
     "swingable": false,
-    "story": "Jos\u00e9 Manuel Calder\u00f3n cut the first bachata in 1962. For decades the Dominican elite dismissed it as cabaret music \u2014 until Juan Luis Guerra took it to the world.",
+    "story": "José Manuel Calderón cut the first bachata in 1962. For decades the Dominican elite dismissed it as cabaret music — until Juan Luis Guerra took it to the world.",
     "relatedIds": [
       "bolero",
       "merengue"
@@ -1277,8 +1277,8 @@
   },
   {
     "id": "bomba-yuba",
-    "name": "Bomba Yub\u00e1",
-    "origin": "Puerto Rico \u00b7 Lo\u00edza",
+    "name": "Bomba Yubá",
+    "origin": "Puerto Rico · Loíza",
     "tradition": "Fast Afro-Puerto Rican bomba",
     "genre": "folk-dance",
     "timeSig": "2/4",
@@ -1326,23 +1326,23 @@
         0
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "congas",
     "country": "PR",
     "region": "caribbean",
     "tags": [
       "bomba",
-      "yub\u00e1",
-      "lo\u00edza",
+      "yubá",
+      "loíza",
       "fast",
       "athletic"
     ],
     "instruments": [
       "buleador",
       "subidor",
-      "cu\u00e1"
+      "cuá"
     ],
     "swingable": false,
-    "story": "The fastest and most athletic of the bomba seises \u2014 the primo must match the dancer's sharp feints in real time. Physically demanding, virtuosic, the apex of the dancer-drummer dialogue.",
+    "story": "The fastest and most athletic of the bomba seises — the primo must match the dancer's sharp feints in real time. Physically demanding, virtuosic, the apex of the dancer-drummer dialogue.",
     "relatedIds": [
       "bomba-sica",
       "bomba-holande",
@@ -1351,7 +1351,7 @@
   },
   {
     "id": "bomba-cuembe",
-    "name": "Bomba Cuemb\u00e9",
+    "name": "Bomba Cuembé",
     "origin": "Puerto Rico",
     "tradition": "Slow bomba",
     "genre": "folk-dance",
@@ -1426,22 +1426,22 @@
         0
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "congas",
     "country": "PR",
     "region": "caribbean",
     "tags": [
       "bomba",
-      "cuemb\u00e9",
+      "cuembé",
       "slow",
       "stately"
     ],
     "instruments": [
       "buleador",
       "subidor",
-      "cu\u00e1"
+      "cuá"
     ],
     "swingable": false,
-    "story": "The slowest and most spacious of the common bomba styles \u2014 elegant, controlled, stately. The buleador breathes; the primo has time to listen. A beginner's way into the dancer-drummer conversation.",
+    "story": "The slowest and most spacious of the common bomba styles — elegant, controlled, stately. The buleador breathes; the primo has time to listen. A beginner's way into the dancer-drummer conversation.",
     "relatedIds": [
       "bomba-sica",
       "bomba-holande",
@@ -1450,8 +1450,8 @@
   },
   {
     "id": "seis-jibaro",
-    "name": "Seis J\u00edbaro",
-    "origin": "Puerto Rico \u00b7 interior",
+    "name": "Seis Jíbaro",
+    "origin": "Puerto Rico · interior",
     "tradition": "Rural Puerto Rican folk",
     "genre": "folk-dance",
     "timeSig": "6/8",
@@ -1493,23 +1493,23 @@
         1
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "latin",
     "country": "PR",
     "region": "caribbean",
     "tags": [
       "seis",
-      "j\u00edbaro",
+      "jíbaro",
       "cuatro",
       "mountain",
       "trulla"
     ],
     "instruments": [
       "cuatro",
-      "g\u00fciro",
-      "bong\u00f3"
+      "güiro",
+      "bongó"
     ],
     "swingable": true,
-    "story": "The music of the j\u00edbaros \u2014 mountain peasant farmers of Puerto Rico's interior. Cuatro, g\u00fciro, bong\u00f3; a d\u00e9cima sung in 10-line verses. The aguinaldo Christmas carols and Trulla processions ride this 6/8 sway.",
+    "story": "The music of the jíbaros — mountain peasant farmers of Puerto Rico's interior. Cuatro, güiro, bongó; a décima sung in 10-line verses. The aguinaldo Christmas carols and Trulla processions ride this 6/8 sway.",
     "relatedIds": [
       "bomba-holande",
       "parang"
@@ -1518,8 +1518,8 @@
   },
   {
     "id": "merengue-tipico",
-    "name": "Merengue T\u00edpico",
-    "origin": "Dominican Republic \u00b7 Cibao",
+    "name": "Merengue Típico",
+    "origin": "Dominican Republic · Cibao",
     "tradition": "Perico Ripiao accordion merengue",
     "genre": "folk-dance",
     "timeSig": "4/4",
@@ -1593,24 +1593,24 @@
         2
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "latin",
     "country": "DO",
     "region": "caribbean",
     "tags": [
       "merengue",
-      "t\u00edpico",
+      "típico",
       "perico-ripiao",
       "cibao",
       "accordion"
     ],
     "instruments": [
       "tambora",
-      "g\u00fcira",
+      "güira",
       "button accordion",
       "marimba"
     ],
     "swingable": true,
-    "story": "The original rural merengue of the Cibao \u2014 button accordion leading, the tambora player improvising freely, the swing harder than orchestra merengue. \"Perico ripiao\" \u2014 the ripped parrot.",
+    "story": "The original rural merengue of the Cibao — button accordion leading, the tambora player improvising freely, the swing harder than orchestra merengue. \"Perico ripiao\" — the ripped parrot.",
     "relatedIds": [
       "merengue",
       "merengue-pambiche",
@@ -1621,7 +1621,7 @@
   {
     "id": "merengue-pambiche",
     "name": "Merengue Pambiche",
-    "origin": "Dominican Republic \u00b7 Cibao",
+    "origin": "Dominican Republic · Cibao",
     "tradition": "Slow merengue derana",
     "genre": "folk-dance",
     "timeSig": "4/4",
@@ -1695,7 +1695,7 @@
         0
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "latin",
     "country": "DO",
     "region": "caribbean",
     "tags": [
@@ -1703,15 +1703,15 @@
       "pambiche",
       "slow",
       "cibao",
-      "ocupaci\u00f3n"
+      "ocupación"
     ],
     "instruments": [
       "tambora",
-      "g\u00fcira",
+      "güira",
       "accordion"
     ],
     "swingable": true,
-    "story": "Pambiche, a.k.a. merengue apambichao \u2014 slower than the t\u00edpico. The name jokes at U.S. Marines during the 1916-24 occupation who could not keep up with fast merengue, so the Dominicans slowed it down for them.",
+    "story": "Pambiche, a.k.a. merengue apambichao — slower than the típico. The name jokes at U.S. Marines during the 1916-24 occupation who could not keep up with fast merengue, so the Dominicans slowed it down for them.",
     "relatedIds": [
       "merengue",
       "merengue-tipico"
@@ -1795,7 +1795,7 @@
         0
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "latin",
     "country": "HT",
     "region": "caribbean",
     "tags": [
@@ -1808,11 +1808,11 @@
     "instruments": [
       "vaksin",
       "kata",
-      "k\u00e8s",
+      "kès",
       "graj"
     ],
     "swingable": false,
-    "story": "Haitian Lenten street music \u2014 bamboo vaksin trumpets each blow one note in hocket while a kata iron keeps the 3-3-2 tresillo. Hundreds march all night behind one band. Vodou societies run most ranks.",
+    "story": "Haitian Lenten street music — bamboo vaksin trumpets each blow one note in hocket while a kata iron keeps the 3-3-2 tresillo. Hundreds march all night behind one band. Vodou societies run most ranks.",
     "relatedIds": [
       "bomba-sica",
       "kompa",
@@ -1821,7 +1821,7 @@
   },
   {
     "id": "vodou-yanvalou",
-    "name": "Vodou Rada \u00b7 Yanvalou",
+    "name": "Vodou Rada · Yanvalou",
     "origin": "Haiti",
     "tradition": "Fon/Dahomey ceremonial",
     "genre": "ceremonial",
@@ -1884,7 +1884,7 @@
         0
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "congas",
     "country": "HT",
     "region": "caribbean",
     "tags": [
@@ -1901,7 +1901,7 @@
       "ogan"
     ],
     "swingable": false,
-    "story": "The foundational Rada rhythm \u2014 serpentine, undulating, called to invoke Danbala the serpent lwa. Dancers bend and wave through the floor in unison. Fon-derived, dignified, the coolest of the hot Vodou rites.",
+    "story": "The foundational Rada rhythm — serpentine, undulating, called to invoke Danbala the serpent lwa. Dancers bend and wave through the floor in unison. Fon-derived, dignified, the coolest of the hot Vodou rites.",
     "relatedIds": [
       "bembe",
       "bembe-68",
@@ -1986,7 +1986,7 @@
         0
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "congas",
     "country": "HT",
     "region": "caribbean",
     "tags": [
@@ -2003,7 +2003,7 @@
       "ogan"
     ],
     "swingable": false,
-    "story": "The hot Vodou rites \u2014 fierce, fast, linked to the Creole spirits born in the New World and the revolutionary fury that freed Haiti in 1804. The kata's 3-3-2 drives the drums hand-and-stick.",
+    "story": "The hot Vodou rites — fierce, fast, linked to the Creole spirits born in the New World and the revolutionary fury that freed Haiti in 1804. The kata's 3-3-2 drives the drums hand-and-stick.",
     "relatedIds": [
       "rara-haiti",
       "vodou-yanvalou",
@@ -2104,7 +2104,7 @@
       "bass"
     ],
     "swingable": false,
-    "story": "Mizik rasin \u2014 \"roots music.\" Boukman Eksperyans and RAM fused Vodou drumming with rock and funk in the 1980s. Under the Duvaliers and the Aristide coup, the music became a banner of resistance.",
+    "story": "Mizik rasin — \"roots music.\" Boukman Eksperyans and RAM fused Vodou drumming with rock and funk in the 1980s. Under the Duvaliers and the Aristide coup, the music became a banner of resistance.",
     "relatedIds": [
       "vodou-petwo",
       "vodou-yanvalou",
@@ -2114,7 +2114,7 @@
   {
     "id": "zouk-love",
     "name": "Zouk Love",
-    "origin": "French Antilles \u00b7 Guadeloupe",
+    "origin": "French Antilles · Guadeloupe",
     "tradition": "Antillean popular",
     "genre": "popular",
     "timeSig": "4/4",
@@ -2204,7 +2204,7 @@
       "synth bass"
     ],
     "swingable": false,
-    "story": "The slow romantic half of zouk \u2014 Kassav's 1980s Guadeloupean invention stripped down to the grinding, sensual dance. The blueprint for kizomba across Lusophone Africa and back into the Caribbean.",
+    "story": "The slow romantic half of zouk — Kassav's 1980s Guadeloupean invention stripped down to the grinding, sensual dance. The blueprint for kizomba across Lusophone Africa and back into the Caribbean.",
     "relatedIds": [
       "kompa",
       "zouk-bass",
@@ -2215,7 +2215,7 @@
   {
     "id": "punta-rock",
     "name": "Punta Rock",
-    "origin": "Belize \u00b7 Honduras \u00b7 Garifuna",
+    "origin": "Belize · Honduras · Garifuna",
     "tradition": "Garifuna popular electric",
     "genre": "popular",
     "timeSig": "4/4",
@@ -2306,7 +2306,7 @@
       "electric guitar"
     ],
     "swingable": false,
-    "story": "Andy Palacio and Pen Cayetano electrified the Garifuna punta drum in 1970s Dangriga, Belize. Turtle-shell percussion, interlocking hand drums, and rock guitar over an ancient St. Vincent rhythm \u2014 UNESCO-listed Garifuna heritage.",
+    "story": "Andy Palacio and Pen Cayetano electrified the Garifuna punta drum in 1970s Dangriga, Belize. Turtle-shell percussion, interlocking hand drums, and rock guitar over an ancient St. Vincent rhythm — UNESCO-listed Garifuna heritage.",
     "relatedIds": [
       "calypso",
       "soca",
@@ -2316,7 +2316,7 @@
   {
     "id": "chutney-soca",
     "name": "Chutney Soca",
-    "origin": "Trinidad and Tobago \u00b7 Indo-Caribbean",
+    "origin": "Trinidad and Tobago · Indo-Caribbean",
     "tradition": "Indo-Trini dance fusion",
     "genre": "popular",
     "timeSig": "4/4",
@@ -2390,7 +2390,7 @@
         1
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "latin",
     "country": "TT",
     "region": "caribbean",
     "tags": [
@@ -2407,7 +2407,7 @@
       "iron"
     ],
     "swingable": false,
-    "story": "The Indo-Trinidadian fusion \u2014 soca's four-on-the-floor married to dholak hand-drum and dhantal iron rod. Sundar Popo and Drupatee Ramgoonai forged it in the 1990s from bhajan roots and carnival dancehall.",
+    "story": "The Indo-Trinidadian fusion — soca's four-on-the-floor married to dholak hand-drum and dhantal iron rod. Sundar Popo and Drupatee Ramgoonai forged it in the 1990s from bhajan roots and carnival dancehall.",
     "relatedIds": [
       "soca",
       "bhangra",
@@ -2417,7 +2417,7 @@
   {
     "id": "parang",
     "name": "Parang",
-    "origin": "Trinidad \u00b7 Venezuelan heritage",
+    "origin": "Trinidad · Venezuelan heritage",
     "tradition": "Christmas serenading",
     "genre": "folk-dance",
     "timeSig": "4/4",
@@ -2491,7 +2491,7 @@
         1
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "latin",
     "country": "TT",
     "region": "caribbean",
     "tags": [
@@ -2508,7 +2508,7 @@
       "box bass"
     ],
     "swingable": true,
-    "story": "Trinidad's Venezuelan-heritage Christmas music \u2014 house-to-house serenading by paranderos singing aguinaldos in Spanish. The cuatro strums, the maracas rattle, and the rum flows until dawn.",
+    "story": "Trinidad's Venezuelan-heritage Christmas music — house-to-house serenading by paranderos singing aguinaldos in Spanish. The cuatro strums, the maracas rattle, and the rum flows until dawn.",
     "relatedIds": [
       "seis-jibaro",
       "calypso"
@@ -2518,7 +2518,7 @@
   {
     "id": "kadans-lypso",
     "name": "Cadence-Lypso",
-    "origin": "Dominica \u00b7 French Antilles",
+    "origin": "Dominica · French Antilles",
     "tradition": "Afro-Caribbean fusion",
     "genre": "popular",
     "timeSig": "4/4",
@@ -2592,7 +2592,7 @@
         1
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "latin",
     "country": "DM",
     "region": "caribbean",
     "tags": [
@@ -2607,7 +2607,7 @@
       "guitar"
     ],
     "swingable": false,
-    "story": "Dominica's 1970s fusion of Haitian kadans and Trinidadian calypso \u2014 Exile One and Gordon Henderson invented the template that Kassav's zouk would perfect a decade later.",
+    "story": "Dominica's 1970s fusion of Haitian kadans and Trinidadian calypso — Exile One and Gordon Henderson invented the template that Kassav's zouk would perfect a decade later.",
     "relatedIds": [
       "kompa",
       "zouk-love",
@@ -2710,7 +2710,7 @@
         0
       ]
     },
-    "defaultKit": "727",
+    "defaultKit": "acoustic",
     "country": "JM",
     "region": "caribbean",
     "tags": [
@@ -2726,7 +2726,7 @@
       "skank guitar"
     ],
     "swingable": false,
-    "story": "The militant rockers style Sly Dunbar drove onto Black Uhuru records \u2014 kick on all four beats, cross-stick on 3. Where the classic rockers (see jamaica-rockers) sits behind the beat on 1 and 3, this variant pushes forward with continuous quarter-note momentum.",
+    "story": "The militant rockers style Sly Dunbar drove onto Black Uhuru records — kick on all four beats, cross-stick on 3. Where the classic rockers (see jamaica-rockers) sits behind the beat on 1 and 3, this variant pushes forward with continuous quarter-note momentum.",
     "relatedIds": [
       "jamaica-one-drop",
       "jamaica-rockers",

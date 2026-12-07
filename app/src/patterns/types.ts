@@ -163,6 +163,10 @@ export interface Pattern {
 
   // Content
   tracks: Partial<Record<VoiceId, Track>>;
+  /** Optional per-step oral mnemonics (Hindustani bols, Carnatic konnakol,
+   *  Ottoman/Arabic düm-tek, Japanese shōga, Korean gu-eum, Flamenco compás,
+   *  Javanese colotomic markers). Length matches `steps` when present. */
+  mnemonics?: string[];
 
   // Kit
   defaultKit: KitId;

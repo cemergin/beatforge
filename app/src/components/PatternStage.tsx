@@ -39,6 +39,8 @@ interface PatternStageProps {
   onToggleMute?: (rowIdx: number) => void;
   onToggleSolo?: (rowIdx: number) => void;
   onClearMuteSolo?: () => void;
+  /** Optional per-step vocal mnemonics (bols, düm-tek, shōga, compás). */
+  mnemonics?: string[];
   /** Optional extra controls next to grouping pills (e.g. Studio's free-form grouping input). */
   extraGroupingControls?: ReactNode;
   /** Optional actions in the footer (e.g. Reset edits in Practice, Clear in Studio). */
@@ -82,6 +84,7 @@ export function PatternStage({
   onToggleMute,
   onToggleSolo,
   onClearMuteSolo,
+  mnemonics,
   extraGroupingControls,
   footerActions,
 }: PatternStageProps) {
@@ -179,6 +182,23 @@ export function PatternStage({
           />
         )}
       </div>
+
+      {mnemonics && mnemonics.length === stepsPerBar && (
+        <div className="bf-mnemonics" aria-label="Spoken rhythm syllables">
+          {mnemonics.map((syl, i) => {
+            const isNow = i === headCursor;
+            const isRest = syl === '·' || syl === '-' || syl === '';
+            return (
+              <span
+                key={i}
+                className={`bf-mnemonic-cell ${isNow ? 'now' : ''} ${isRest ? 'rest' : ''}`}
+              >
+                {syl || '·'}
+              </span>
+            );
+          })}
+        </div>
+      )}
 
       {rows.length > 1 && onToggleMute && onToggleSolo && (
         <div className="bf-voice-mixer" role="group" aria-label="Voice mute and solo">
