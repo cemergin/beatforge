@@ -14,6 +14,10 @@ export interface PatternStageRow {
   short: string;
   steps: SoundStep[];
   cursor: number;
+  /** Optional engine channel index when rows are a sparse subset of
+   *  ALL_VOICES (e.g. Practice pattern with KK + HH skipping SN).
+   *  Defaults to the row's array index. */
+  channelIndex?: number;
 }
 
 interface PatternStageProps {
@@ -92,7 +96,7 @@ export function PatternStage({
 
   const stepGridRows: StepGridRow[] = rows.map((r, idx) => ({
     ...r,
-    muted: isRowAudiblyMuted(idx),
+    muted: isRowAudiblyMuted(r.channelIndex ?? idx),
   }));
   const ringRows = rows.map((r) => ({
     label: r.short,
@@ -179,16 +183,17 @@ export function PatternStage({
       {rows.length > 1 && onToggleMute && onToggleSolo && (
         <div className="bf-voice-mixer" role="group" aria-label="Voice mute and solo">
           {rows.map((r, idx) => {
-            const isMuted = mutedChannels?.has(idx) ?? false;
-            const isSolo = soloChannel === idx;
-            const silenced = isRowAudiblyMuted(idx);
+            const chIdx = r.channelIndex ?? idx;
+            const isMuted = mutedChannels?.has(chIdx) ?? false;
+            const isSolo = soloChannel === chIdx;
+            const silenced = isRowAudiblyMuted(chIdx);
             return (
-              <div key={idx} className={`bf-voice-chip ${silenced ? 'silenced' : ''} ${isSolo ? 'solo' : ''}`}>
+              <div key={chIdx} className={`bf-voice-chip ${silenced ? 'silenced' : ''} ${isSolo ? 'solo' : ''}`}>
                 <span className="bf-voice-chip-name" title={r.label}>{r.label}</span>
                 <button
                   type="button"
                   className={`bf-voice-ms ${isMuted ? 'on mute' : ''}`}
-                  onClick={() => onToggleMute(idx)}
+                  onClick={() => onToggleMute(chIdx)}
                   aria-pressed={isMuted}
                   aria-label={`Mute ${r.label}`}
                   title={`Mute ${r.label}`}
@@ -198,7 +203,7 @@ export function PatternStage({
                 <button
                   type="button"
                   className={`bf-voice-ms ${isSolo ? 'on solo' : ''}`}
-                  onClick={() => onToggleSolo(idx)}
+                  onClick={() => onToggleSolo(chIdx)}
                   aria-pressed={isSolo}
                   aria-label={`Solo ${r.label}`}
                   title={`Solo ${r.label}`}

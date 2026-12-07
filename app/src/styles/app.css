@@ -70,6 +70,8 @@
   --muted: #5a5349;       /* was #6b665d — bumped for WCAG AA on warm bg */
   --line: #e1d9cb;
   --accent: #e17055;
+  --accent-btn: #c44e32;  /* WCAG AA >= 4.5:1 with #fff text */
+  --accent-fg: #ffffff;
   --accent-strong: #b84d31;  /* darker accent for small text on light bg */
   --play: #e17055;
   --shadow: 0 1px 0 rgba(0,0,0,0.04), 0 4px 18px -10px rgba(60,40,20,0.25);
@@ -82,6 +84,8 @@
   --muted: #8b8690;
   --line: #2c2c34;
   --accent: #ff7a5c;
+  --accent-btn: #ff7a5c;
+  --accent-fg: #16161a;   /* dark ink on bright coral — 7.1:1 contrast */
   --play: #ff7a5c;
   --shadow: 0 1px 0 rgba(255,255,255,0.03), 0 8px 30px -12px rgba(0,0,0,0.6);
   --grp-2: #ffd066;
@@ -94,6 +98,8 @@
   --muted: #6e5e44;
   --line: #c9bf9f;
   --accent: #b8412e;
+  --accent-btn: #b8412e;
+  --accent-fg: #ffffff;
   --play: #b8412e;
   --shadow: 0 1px 0 rgba(0,0,0,0.06);
   --sans: 'IBM Plex Serif', Georgia, serif;
@@ -1518,22 +1524,22 @@ input[type="number"] { font: inherit; color: inherit; }
    tweaked the seed pattern. Friendly verb because reverting work
    should feel like a small act of mercy, not a destructive command. */
 .bf-reset-edits {
-  appearance: none; border: 1px solid var(--border);
-  background: var(--bg-card); color: var(--fg);
+  appearance: none; border: 1px solid var(--line);
+  background: var(--bg-2); color: var(--fg);
   font-family: var(--mono); font-size: var(--fs-mini);
   letter-spacing: 0.04em;
   padding: 4px 12px; border-radius: 999px;
   cursor: pointer; transition: background var(--t-fast), color var(--t-fast);
 }
 .bf-reset-edits:hover {
-  background: var(--accent); color: #fff; border-color: var(--accent);
+  background: var(--accent-btn); color: var(--accent-fg); border-color: var(--accent-btn);
 }
 
 .bf-pattern-search {
   width: 100%;
   margin: 0 0 var(--sp-2);
   padding: 8px var(--sp-3);
-  border: 1px solid var(--border); border-radius: var(--r-sm);
+  border: 1px solid var(--line); border-radius: var(--r-sm);
   background: var(--bg);
   font: inherit; color: var(--fg);
 }
@@ -1568,7 +1574,7 @@ input[type="number"] { font: inherit; color: inherit; }
 }
 .bf-sound-volume input[type="range"] { flex: 1; accent-color: var(--accent); }
 .bf-spectrum-toggle {
-  appearance: none; border: 1px solid var(--border);
+  appearance: none; border: 1px solid var(--line);
   background: transparent; color: var(--muted);
   font-family: var(--mono); font-size: var(--fs-mini);
   letter-spacing: 0.06em; text-transform: uppercase;
@@ -1577,7 +1583,7 @@ input[type="number"] { font: inherit; color: inherit; }
 }
 .bf-spectrum-toggle:hover { color: var(--fg); }
 .bf-spectrum-toggle.on {
-  background: var(--accent); color: #fff; border-color: var(--accent);
+  background: var(--accent-btn); color: var(--accent-fg); border-color: var(--accent-btn);
 }
 
 /* ── Shared Disclosure widget (see src/components/Disclosure.tsx) ──
@@ -2778,13 +2784,9 @@ textarea.bf-sound-meta-input {
   letter-spacing: 0.1em; text-transform: uppercase;
   padding: 4px 10px;
   border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
+  background: var(--accent-btn);
+  color: var(--accent-fg);
   animation: bf-toast-in 0.18s ease-out;
-}
-@keyframes bf-toast-in {
-  from { opacity: 0; transform: translateY(-2px); }
-  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* Transport bar */
@@ -3794,7 +3796,7 @@ textarea.bf-sound-meta-input {
   cursor: default;
 }
 
-.bf-modal-backdrop {
+.bf-confirm-backdrop {
   position: fixed;
   inset: 0;
   z-index: 9000;
@@ -3805,7 +3807,7 @@ textarea.bf-sound-meta-input {
   justify-content: center;
   padding: 20px;
 }
-.bf-modal-card {
+.bf-confirm-card {
   width: 100%;
   max-width: 400px;
   background: var(--bg-2);
@@ -3815,24 +3817,24 @@ textarea.bf-sound-meta-input {
   padding: 20px 22px;
   box-shadow: 0 20px 60px -15px rgba(0, 0, 0, 0.35);
 }
-.bf-modal-title {
+.bf-confirm-title {
   margin: 0 0 8px;
   font-size: var(--fs-lg);
   font-weight: 700;
   color: var(--fg);
 }
-.bf-modal-body {
+.bf-confirm-body {
   margin: 0 0 18px;
   font-size: var(--fs-sm);
   line-height: 1.5;
   color: var(--muted);
 }
-.bf-modal-actions {
+.bf-confirm-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
 }
-.bf-modal-btn {
+.bf-confirm-btn {
   padding: 7px 14px;
   border-radius: var(--r-md);
   font-family: var(--sans);
@@ -3840,20 +3842,20 @@ textarea.bf-sound-meta-input {
   font-weight: 600;
   cursor: pointer;
 }
-.bf-modal-btn.ghost {
+.bf-confirm-btn.ghost {
   background: transparent;
   border: var(--bw-1) solid var(--line);
   color: var(--fg);
 }
-.bf-modal-btn.ghost:hover {
+.bf-confirm-btn.ghost:hover {
   border-color: var(--fg);
 }
-.bf-modal-btn.primary {
-  background: var(--accent);
-  border: var(--bw-1) solid var(--accent);
-  color: #fff;
+.bf-confirm-btn.primary {
+  background: var(--accent-btn);
+  border: var(--bw-1) solid var(--accent-btn);
+  color: var(--accent-fg);
 }
-.bf-modal-btn.primary:hover {
+.bf-confirm-btn.primary:hover {
   filter: brightness(1.06);
 }
 .bf-shortcuts-head {
@@ -3862,7 +3864,7 @@ textarea.bf-sound-meta-input {
   justify-content: space-between;
   margin-bottom: 12px;
 }
-.bf-shortcuts-head .bf-modal-title {
+.bf-shortcuts-head .bf-confirm-title {
   margin: 0;
 }
 .bf-modal-close {
@@ -4542,7 +4544,85 @@ input[type="range"]:disabled {
   color: var(--fg);
 }
 .bf-tile-act.primary:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+  background: var(--accent-btn);
+  border-color: var(--accent-btn);
+  color: var(--accent-fg);
+}
+
+/* ── PatternCard semantic header button ── */
+.bf-lib-tile-open {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  min-width: 0;
+}
+
+/* ── WCAG AA contrast on accent buttons ── */
+.bf-play.on,
+.bf-toggle.on,
+.bf-btn-primary,
+.bf-focus-pill.on,
+.bf-studio-pill-primary,
+.bf-pcard-action-btn.primary {
+  background: var(--accent-btn);
+  border-color: var(--accent-btn);
+  color: var(--accent-fg);
+}
+
+/* ── Gap Click & Trainer upgrades ── */
+.bf-trainer-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bf-trainer-end-row {
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.bf-gap-hint {
+  margin: 0 0 8px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  line-height: 1.4;
+}
+.bf-gap-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bf-gap-label {
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+/* ── Touch target refinement ── */
+.bf-voice-ms {
+  width: 26px;
+  height: 26px;
+}
+@media (max-width: 680px) {
+  .bf-pill-group .bf-cell {
+    min-width: 26px;
+    height: 26px;
+  }
+}
+
+/* ── Respect reduced-motion preference ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

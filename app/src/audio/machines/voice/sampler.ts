@@ -111,8 +111,15 @@ export const Sampler: VoiceMachine<SamplerConfig> = {
 
     const env = createGain(ctx);
     const dur = Math.min(decay, Math.max(0.05, buf.duration / src.playbackRate.value));
-    env.gain.setValueAtTime(amp * 1.15, when);
-    env.gain.setValueAtTime(amp * 1.15, when + Math.max(0.01, dur * 0.72));
+    const offset = Math.min(Math.max(0, start), Math.max(0, buf.duration - 0.02));
+    const peak = amp * 1.15;
+    if (offset > 0.0005) {
+      env.gain.setValueAtTime(0.0001, when);
+      env.gain.linearRampToValueAtTime(peak, when + 0.0025);
+    } else {
+      env.gain.setValueAtTime(peak, when);
+    }
+    env.gain.setValueAtTime(peak, when + Math.max(0.01, dur * 0.72));
     env.gain.exponentialRampToValueAtTime(0.0001, when + dur);
 
     src.connect(lp);
@@ -125,7 +132,6 @@ export const Sampler: VoiceMachine<SamplerConfig> = {
     }
     env.connect(destination);
 
-    const offset = Math.min(Math.max(0, start), Math.max(0, buf.duration - 0.02));
     src.start(when, offset);
     src.stop(when + dur + 0.03);
   },

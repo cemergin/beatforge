@@ -107,9 +107,16 @@ export class SoundEngine {
   private _swing = 0.5;
   private _strongAmp = 1.0;
   private _weakAmp = 0.55;
+  private _masterVolume = 0.85;
+  private _barGatePlay = 0;
+  private _barGateMute = 0;
   private _channelEffects: Array<ChannelEffects | undefined> = [];
   private _mutedChannels = new Set<number>();
   private _soloChannel: number | null = null;
+  /** Active choke-group GainNodes (e.g. group 1 = HH ch 2 & OH ch 3).
+   *  When a member triggers, the prior member's gain ramps to silence
+   *  over 8 ms so closed hats authentically choke open hats. */
+  private chokeGains = new Map<number, GainNode>();
   /** Scheduled count-in oscillators — tracked so stop()/dispose() can
    *  silence them immediately instead of letting remaining count-in
    *  clicks play out after the user hits Stop. */
@@ -173,7 +180,7 @@ export class SoundEngine {
     const ctx = createAudioContext();
     if (!ctx) return;
     const master = ctx.createGain();
-    master.gain.value = 0.85;
+    master.gain.value = this._masterVolume;
     // Gentle master bus compressor / limiter — glues multi-voice hits
     // together like a hardware drum machine and prevents digital clipping
     // when accented voices + reverb/delay tails stack up.
@@ -204,13 +211,15 @@ export class SoundEngine {
     const reverbFx = createReverb(ctx, { wet: 0.5, size: 1.8, decay: 2.2 });
     const delayFx  = createDelayFx(ctx, { wet: 0.5, time: 0.25, feedback: 0.35 });
 
-    // Damping on the wet returns — high-shelf cuts ultrasonic noise
-    // (anything above ~16 kHz in the FX tail) and low-shelf cuts
-    // sub-30 Hz energy that just eats headroom on small monitors.
-    // Inserted between fx output and master so they shape returns
-    // only, leaving the dry path full-band.
+    // Damping on the wet returns — high-shelf cuts ultrasonic hiss
+    // (>~16 kHz); reverb return uses a 190 Hz high-pass ("Abbey Road
+    // trick") so low-end kick/tom energy never muddies the reverb tail;
+    // delay keeps a 30 Hz sub-cut.
     const reverbHfDamp = makeShelf(ctx, 'highshelf', 16_000, -8);
-    const reverbLfDamp = makeShelf(ctx, 'lowshelf',     30, -12);
+    const reverbLfDamp = ctx.createBiquadFilter();
+    reverbLfDamp.type = 'highpass';
+    reverbLfDamp.frequency.value = 190;
+    reverbLfDamp.Q.value = 0.7;
     const delayHfDamp  = makeShelf(ctx, 'highshelf', 16_000, -8);
     const delayLfDamp  = makeShelf(ctx, 'lowshelf',     30, -12);
 
@@ -347,6 +356,17 @@ export class SoundEngine {
   private handleTrigger(event: { target: string; when: number; velocity: number }): void {
     const m = CHANNEL_TRIGGER_ADDRESS.exec(event.target);
     if (!m || !this.ctx) return;
+    if (this._barGateMute > 0 && this._barGatePlay > 0 && this.sequencer) {
+      const barSec = this.sequencer.barSeconds();
+      if (barSec > 0) {
+        const elapsed = event.when - this.sequencer.startTime();
+        if (elapsed >= 0) {
+          const barIndex = Math.floor((elapsed + 0.0005) / barSec);
+          const cycle = this._barGatePlay + this._barGateMute;
+          if ((barIndex % cycle) >= this._barGatePlay) return;
+        }
+      }
+    }
     const ch = parseInt(m[1], 10);
     if (this._soloChannel !== null ? ch !== this._soloChannel : this._mutedChannels.has(ch)) {
       return;
@@ -354,8 +374,41 @@ export class SoundEngine {
     const cfg = this.machines[ch];
     const strip = this.strips[ch];
     if (!cfg || !strip) return;
-    const vc: VoiceCtx = { ctx: this.ctx, destination: strip.input };
+    const destination = this.resolveVoiceDestination(ch, strip.input, event.when);
+    const vc: VoiceCtx = { ctx: this.ctx, destination };
     triggerVoice(cfg, vc, event.when, event.velocity);
+  }
+
+  /** Route hi-hat channels (HH = 2, OH = 3) through a shared choke group so
+   *  any closed-hat hit smoothly chokes a ringing open-hat tail over 8 ms. */
+  private resolveVoiceDestination(ch: number, stripInput: AudioNode, when: number): AudioNode {
+    if (!this.ctx || (ch !== 2 && ch !== 3)) return stripInput;
+    const group = 1;
+    const prev = this.chokeGains.get(group);
+    if (prev) {
+      const t = Math.max(this.ctx.currentTime, when);
+      if (typeof prev.gain.cancelScheduledValues === 'function') {
+        prev.gain.cancelScheduledValues(t);
+      }
+      prev.gain.setValueAtTime(1, t);
+      prev.gain.exponentialRampToValueAtTime(0.0001, t + 0.008);
+      const disconnectDelayMs = Math.max(20, (t - this.ctx.currentTime) * 1000 + 30);
+      setTimeout(() => {
+        try { prev.disconnect(); } catch { /* already disconnected */ }
+      }, disconnectDelayMs);
+    }
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(1, Math.max(this.ctx.currentTime, when));
+    g.connect(stripInput);
+    this.chokeGains.set(group, g);
+    return g;
+  }
+
+  /** Gap-click bar gate: play `playBars` bars audibly, then silence `muteBars`
+   *  bars while the visual playhead keeps running. Set muteBars = 0 to disable. */
+  setBarGate(playBars: number, muteBars: number): void {
+    this._barGatePlay = Math.max(0, Math.floor(playBars));
+    this._barGateMute = Math.max(0, Math.floor(muteBars));
   }
 
   /** Grow or shrink the strips array AND the sequencer's row count. */
@@ -422,15 +475,17 @@ export class SoundEngine {
   }
 
   setMasterVolume(v: number): void {
+    const clamped = Math.max(0, Math.min(1, v));
+    this._masterVolume = clamped;
     // Routes through the master gain ControllableModule so any
     // subscriber (router, recorder) sees the same ramp every other
     // knob produces. Falls back to direct write before ensureCtx().
     if (this.masterGainModule) {
-      this.masterGainModule.set('value', v);
+      this.masterGainModule.set('value', clamped);
       return;
     }
     if (!this.master) return;
-    this.master.gain.value = Math.max(0, Math.min(1, v));
+    this.master.gain.value = clamped;
   }
 
   /** Direct access to the master gain's ControllableModule. The
@@ -577,13 +632,14 @@ export class SoundEngine {
       this.machines = machines;
 
       // Apply default effects to each strip with the kit's reverb send
-      // baked in.
+      // baked in (kick channel 0 stays nearly dry to keep low end tight).
       const reverbSend = KIT_REVERB_SEND[this._kit] ?? 0.15;
       for (let i = 0; i < this.strips.length; i++) {
         this.applyChannelParams(i, {
-          level: 0.85, pan: 0, reverbSend, delaySend: 0,
+          level: 0.85, pan: 0, reverbSend: i === 0 ? Math.min(0.03, reverbSend) : reverbSend, delaySend: 0,
         });
       }
+      this.warmSamplerBuffers();
     }
 
     // Sequence — translate Pattern.tracks into positional rows.
@@ -605,6 +661,7 @@ export class SoundEngine {
     // sequence (length-change re-anchor reads barSec).
     this._stepUnit = p.stepUnit;
     this._stepsPerBar = p.steps;
+    this._grouping = p.grouping.length > 0 ? [...p.grouping] : [p.steps];
     this.sequencer?.setStepUnit(p.stepUnit);
     this.sequencer?.setStepsPerBar(p.steps);
     // Re-apply BPM under the new pattern's stepUnit + denom.
@@ -626,6 +683,7 @@ export class SoundEngine {
     );
     this.ensureStripCount(machines.length);
     this.machines = machines;
+    this.warmSamplerBuffers();
     for (let i = 0; i < this.strips.length; i++) {
       // Apply the new machine via the engine adapter path so any
       // bus subscriber (router / recorder) sees the change too.
@@ -637,7 +695,7 @@ export class SoundEngine {
         // Read current params is private; just push reverbSend via
         // applyChannelParams with sensible defaults for the rest.
         this.applyChannelParams(i, {
-          level: 0.85, pan: 0, reverbSend, delaySend: 0,
+          level: 0.85, pan: 0, reverbSend: i === 0 ? Math.min(0.03, reverbSend) : reverbSend, delaySend: 0,
         });
       }
     }
@@ -717,6 +775,7 @@ export class SoundEngine {
       try { osc.disconnect(); } catch { /* already disconnected */ }
     }
     this.countInNodes.clear();
+    this.chokeGains.clear();
     if (this.worker) {
       this.worker.postMessage({ type: 'stop' });
     }

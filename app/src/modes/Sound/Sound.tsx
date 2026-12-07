@@ -212,7 +212,7 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
   // rather than creating a duplicate. Default name is "Pattern #N"
   // where N is the next-available ordinal across savedList — gets
   // re-derived after savedList loads + on every onNewBlank.
-  const [name, setName] = useState('Pattern #1');
+  const [name, setName] = useState(() => session.pattern.name || 'Pattern #1');
   const [savedId, setSavedId] = useState<string | null>(null);
   const [savedList, setSavedList] = useState<StudioPatternListItem[]>([]);
   const [toast, setToast] = useState<string | null>(null);
@@ -769,7 +769,17 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
     const onSpace = (e: KeyboardEvent) => {
       if (e.code !== 'Space') return;
       const el = e.target as HTMLElement | null;
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+      if (
+        el
+        && (
+          el.tagName === 'INPUT'
+          || el.tagName === 'TEXTAREA'
+          || el.tagName === 'SELECT'
+          || el.tagName === 'BUTTON'
+          || el.tagName === 'A'
+          || el.isContentEditable
+        )
+      ) return;
       e.preventDefault();
       void onPlayToggle();
     };
@@ -951,7 +961,7 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
             </button>
             <div className="bf-sound-bpm-row">
               <BpmInput bpm={bpm} setBpm={setBpm} className="bf-sound-bpm-input" />
-              <button type="button" className="bf-transport-tap" onClick={onTap} title="Tap tempo (T)">tap</button>
+              <button type="button" className="bf-transport-tap" onClick={onTap} title="Tap tempo">tap</button>
             </div>
             {currentBar > 0 && (
               <span className="bf-transport-bar-counter" aria-label="Current bar">bar {currentBar}</span>

@@ -111,7 +111,18 @@ export function CircularGrid({ stepsPerBar, grouping, rows, size = 380, onToggle
       nodes.push(
         <g
           key={`r${ti}s${s}`}
+          data-toggle={onToggle ? '' : undefined}
+          role={onToggle ? 'button' : undefined}
+          tabIndex={onToggle ? 0 : undefined}
+          aria-label={onToggle ? `${row.label} step ${s + 1} (${vel === 2 ? 'accent' : vel === 1 ? 'hit' : 'rest'})` : undefined}
+          aria-pressed={onToggle ? active : undefined}
           onClick={() => onToggle?.(ti, s)}
+          onKeyDown={onToggle ? (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onToggle(ti, s);
+            }
+          } : undefined}
           style={{ cursor: onToggle ? 'pointer' : 'default' }}
         >
           <circle

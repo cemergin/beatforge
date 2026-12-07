@@ -16,7 +16,7 @@ import { ALL_VOICES, trackMeta, type KitId, type Pattern } from '../../patterns/
 import type { Channel } from '../../patterns/types-sound';
 import { defaultChannelEffects } from '../../patterns/types-sound';
 import type { SoundEngine } from '../../audio/runtime/sound-engine';
-import { buildKitMachine, KIT_COLOR_FX, KIT_REVERB_SEND } from '../../audio/runtime/kit-presets';
+import { buildKitMachine, KIT_COLOR_FX, KIT_REVERB_SEND, KIT_VOICE_LABELS } from '../../audio/runtime/kit-presets';
 import { parseTimeSigDenom, stepToNaturalBpm } from '../../audio/tempo';
 import { DEFAULT_MASTER_MIX, type MasterMix, type Session } from './types';
 import { SessionContext } from './context';
@@ -54,10 +54,15 @@ const VOICE_LABELS: Record<typeof ALL_VOICES[number], string> = {
 function channelsForKit(kit: KitId): Channel[] {
   const reverbSend = KIT_REVERB_SEND[kit] ?? 0.15;
   const colorFx = KIT_COLOR_FX[kit] ?? { type: 'none' as const };
-  return ALL_VOICES.map((voiceId) => ({
-    label: VOICE_LABELS[voiceId] ?? voiceId,
+  const labels = KIT_VOICE_LABELS[kit];
+  return ALL_VOICES.map((voiceId, i) => ({
+    label: labels?.[voiceId] ?? VOICE_LABELS[voiceId] ?? voiceId,
     machine: buildKitMachine(kit, voiceId),
-    effects: { ...defaultChannelEffects(), reverbSend, colorFx: { ...colorFx } },
+    effects: {
+      ...defaultChannelEffects(),
+      reverbSend: i === 0 ? Math.min(0.03, reverbSend) : reverbSend,
+      colorFx: { ...colorFx },
+    },
   }));
 }
 

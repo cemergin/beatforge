@@ -9,9 +9,9 @@ import { knobValue } from '../types';
 import { createBiquad, createGain, createNoise, startNoise } from '../_shared/audio';
 
 const KNOBS = [
-  { id: 'density', label: 'Bursts',  min: 2,    max: 6,    default: 4,    curve: 'lin', unit: '' },
-  { id: 'spread',  label: 'Spread',  min: 5,    max: 40,   default: 12,   curve: 'exp', unit: 'ms' },
-  { id: 'decay',   label: 'Decay',   min: 100,  max: 1500, default: 350,  curve: 'exp', unit: 'ms' },
+  { id: 'density', label: 'Bursts',  min: 1,    max: 6,    default: 4,    curve: 'lin', unit: '' },
+  { id: 'spread',  label: 'Spread',  min: 0,    max: 40,   default: 12,   curve: 'lin', unit: 'ms' },
+  { id: 'decay',   label: 'Decay',   min: 50,   max: 1500, default: 350,  curve: 'exp', unit: 'ms' },
   { id: 'cutoff',  label: 'Cutoff',  min: 500,  max: 5000, default: 1400, curve: 'exp', unit: 'Hz' },
   { id: 'pitch',   label: 'Tone',    min: 0,    max: 1,    default: 0.5,  curve: 'lin', unit: '%' },
 ] as const satisfies readonly KnobSpec[];

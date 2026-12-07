@@ -27,7 +27,8 @@ function resampleToFingerprint(track: Track | undefined, sourceSteps: number): n
 export function patternFingerprint(pattern: Pattern): number[] {
   const kk = resampleToFingerprint(pattern.tracks.KK, pattern.steps);
   const sn = resampleToFingerprint(pattern.tracks.SN, pattern.steps);
-  return kk.concat(sn);
+  const hh = resampleToFingerprint(pattern.tracks.HH, pattern.steps);
+  return kk.concat(sn, hh);
 }
 
 function hamming(a: number[], b: number[]): number {

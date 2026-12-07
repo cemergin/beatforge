@@ -4,7 +4,8 @@ import { parseTimeSigDenom, stepToNaturalBpm } from '../../audio/tempo';
 import { useMetronome } from '../../audio/useMetronome';
 import { useSession } from '../../modules/session';
 import type { KitId, Pattern, StepUnit, Velocity, VoiceId } from '../../patterns/types';
-import { trackMeta } from '../../patterns/types';
+import { ALL_VOICES, trackMeta } from '../../patterns/types';
+import { KIT_VOICE_LABELS } from '../../audio/runtime/kit-presets';
 import { PATTERNS, patternById } from '../../patterns/seed';
 import {
   clearKitOverride,
@@ -108,6 +109,7 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
   // through the refs which Practice keeps in sync via useEffect below.
   const playingRef = useRef(playing);
   const toggleRef = useRef<() => void | Promise<void>>(() => {});
+  const trainerAtTargetRef = useRef<'hold' | 'stop'>('hold');
 
   const m = useMetronome(engine, {
     stepUnit: pattern.stepUnit,
@@ -117,11 +119,11 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
     initialSwing: swingDefaultToSlider(pattern.swingDefault),
     playing,
     onTrainerComplete: () => {
-      // The hook flipped trainerOn off itself; we just stop playback
-      // so the metronome doesn't keep clicking after the goal is
-      // reached. Guarded by playingRef to avoid stopping something
-      // already stopped (e.g. user paused mid-final-cycle).
-      if (playingRef.current) void toggleRef.current();
+      // Hold at target BPM by default so the musician keeps playing in the
+      // groove; stop transport only when the user chose "At target: Stop".
+      if (trainerAtTargetRef.current === 'stop' && playingRef.current) {
+        void toggleRef.current();
+      }
     },
   });
   const {
@@ -156,8 +158,23 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [rightTab, setRightTab] = useState<'kit' | 'trainer' | 'feel'>('kit');
   const [stageFocus, setStageFocus] = useState(false);
+  const [gapOn, setGapOn] = useState(false);
+  const [gapPlay, setGapPlay] = useState(3);
+  const [gapMute, setGapMute] = useState(1);
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const [practiceSeconds, setPracticeSeconds] = useState(0);
+
+  // Sync Gap-Click bar gate to the engine; clear on unmount so Library/Studio
+  // never inherit silent bars.
+  useEffect(() => {
+    engine.setBarGate(gapOn ? gapPlay : 0, gapOn ? gapMute : 0);
+  }, [engine, gapOn, gapPlay, gapMute]);
+  useEffect(() => () => engine.setBarGate(0, 0), [engine]);
+
+  // Keep count-in click grouping synced whenever user changes grouping pills.
+  useEffect(() => {
+    engine.setGrouping(grouping);
+  }, [engine, grouping]);
 
   // Elapsed practice timer — ticks once per second while playing.
   useEffect(() => {
@@ -195,8 +212,10 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
     return () => { active = false; };
   }, []);
 
-  // rAF cursor polling
+  // rAF cursor polling — only runs while transport is active so idle
+  // Practice tabs don't spin at 60fps.
   useEffect(() => {
+    if (!playing) return;
     let raf = 0;
     const loop = () => {
       setCursors(engine.audibleCursors());
@@ -204,7 +223,7 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [engine]);
+  }, [engine, playing]);
 
   // Stored count-in timer so stop/pattern-change/unmount can cancel it.
   // Declared before the pattern-change reset effect that calls it.
@@ -337,6 +356,7 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
   // call time, side-stepping the declaration-order constraint.
   useEffect(() => { playingRef.current = playing; }, [playing]);
   useEffect(() => { toggleRef.current = toggle; }, [toggle]);
+  useEffect(() => { trainerAtTargetRef.current = trainerCfg.atTarget ?? 'hold'; }, [trainerCfg.atTarget]);
 
   // Keyboard shortcuts — Space for play/stop, 1-9 for highlights,
   // T for tap-tempo, S for toggle star.
@@ -368,11 +388,13 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
       if (e.key === '[' && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         setBpm((b) => Math.max(30, b - trainerCfg.step));
+        setTrainerBar(0);
         return;
       }
       if (e.key === ']' && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         setBpm((b) => Math.min(400, b + trainerCfg.step));
+        setTrainerBar(0);
         return;
       }
       if (e.key === 'ArrowUp' && !e.metaKey && !e.ctrlKey && !e.altKey) {
@@ -410,16 +432,17 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [toggle, patternId, handleTap, setPatternId, setBpm, trainerCfg.step, shortcutsOpen, stageFocus]);
+  }, [toggle, patternId, handleTap, setPatternId, setBpm, setTrainerBar, trainerCfg.step, shortcutsOpen, stageFocus]);
 
   const curStep = useMemo(() => {
+    if (!playing) return -1;
     const firstTrack = Object.keys(pattern.tracks)[0];
     if (!firstTrack) return -1;
     const td = pattern.tracks[firstTrack as VoiceId]!;
     const meta = trackMeta(td, pattern.steps);
     if (meta.subdivisions !== pattern.steps) return -1;
     return cursors[firstTrack] ?? -1;
-  }, [cursors, pattern]);
+  }, [cursors, pattern, playing]);
 
   // Toggle a single cell — pushes the new pattern through the session
   // so Studio sees the same edits. Never mutates the seed pattern object.
@@ -436,17 +459,21 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
   }, [session]);
 
   // Build unified PatternStage rows so Practice and Studio display the
-  // exact same channel names, cells, and playhead cursors.
+  // exact same channel names, cells, mute/solo indices, and playhead cursors.
   const trackList = Object.keys(pattern.tracks) as VoiceId[];
-  const stageRows: PatternStageRow[] = trackList.map((tr, i) => {
+  const stageRows: PatternStageRow[] = trackList.map((tr) => {
     const td = pattern.tracks[tr]!;
     const meta = trackMeta(td, pattern.steps);
-    const label = session.channels[i]?.label || String(tr);
+    const chIdx = ALL_VOICES.indexOf(tr);
+    const label = (chIdx >= 0 ? session.channels[chIdx]?.label : undefined)
+      || KIT_VOICE_LABELS[activeKit]?.[tr]
+      || String(tr);
     return {
       label,
       short: shortFor(label),
       steps: meta.pattern.slice() as SoundStep[],
-      cursor: cursors[tr] ?? -1,
+      cursor: playing ? (cursors[tr] ?? -1) : -1,
+      channelIndex: chIdx >= 0 ? chIdx : undefined,
     };
   });
 
@@ -1010,7 +1037,7 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
             onClick={() => setRightTab('feel')}
           >
             <span>Feel</span>
-            {(countInBars > 0 || (pattern.swingable && swing !== 50)) && (
+            {(countInBars > 0 || gapOn || (pattern.swingable && swing !== 50)) && (
               <span className="bf-inspector-pip" aria-label="Modified" />
             )}
           </button>
@@ -1053,13 +1080,13 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
               setTrainerOn(next);
               if (next) {
                 setBpm(trainerCfg.from);
+                setTrainerBar(0);
                 if (!playing) void toggle();
-              } else if (playing) {
-                void toggle();
               }
             }}
             bar={trainerBar}
             bpm={bpm}
+            defaultBpm={defaultNaturalBpm}
             cycleStartMs={trainerCycleStartMs}
           />
         )}
@@ -1067,6 +1094,49 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
         {rightTab === 'feel' && (
           <>
             <CountInPanel countInBars={countInBars} setCountInBars={setCountInBars} />
+            <div className="bf-panel bf-gap-panel">
+              <div className="bf-panel-head">
+                <span>Gap click</span>
+                <button
+                  type="button"
+                  className={`bf-toggle ${gapOn ? 'on' : ''}`}
+                  onClick={() => setGapOn((v) => !v)}
+                >
+                  {gapOn ? 'On' : 'Off'}
+                </button>
+              </div>
+              <p className="bf-gap-hint">
+                Mute bars periodically to test your internal clock.
+              </p>
+              <div className="bf-gap-controls">
+                <span className="bf-gap-label">Play</span>
+                <div className="bf-mode-seg">
+                  {[1, 2, 3, 4].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      className={gapPlay === n ? 'on' : ''}
+                      onClick={() => { setGapPlay(n); setGapOn(true); }}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+                <span className="bf-gap-label">Mute</span>
+                <div className="bf-mode-seg">
+                  {[1, 2].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      className={gapMute === n ? 'on' : ''}
+                      onClick={() => { setGapMute(n); setGapOn(true); }}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
             {pattern.swingable && <SwingPanel swing={swing} setSwing={setSwing} />}
             <AccentsPanel
               strong={strong}
@@ -1080,15 +1150,15 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
 
       {shortcutsOpen && (
         <div
-          className="bf-modal-backdrop"
+          className="bf-confirm-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="bf-shortcuts-title"
           onClick={(e) => { if (e.target === e.currentTarget) setShortcutsOpen(false); }}
         >
-          <div className="bf-modal-card bf-shortcuts-card">
+          <div className="bf-confirm-card bf-shortcuts-card">
             <div className="bf-shortcuts-head">
-              <h2 id="bf-shortcuts-title" className="bf-modal-title">Keyboard shortcuts</h2>
+              <h2 id="bf-shortcuts-title" className="bf-confirm-title">Keyboard shortcuts</h2>
               <button
                 type="button"
                 className="bf-modal-close"

@@ -156,6 +156,69 @@ const BASE: BaseRegion[] = [
     keyRhythms: ['Boom bap', 'Four-on-the-floor', 'Amen break', 'Dilla feel', 'Trap hi-hats'],
   },
   {
+    id: 'modern-african',
+    label: 'Modern African',
+    short: 'Mod. Africa',
+    intro:
+      'Contemporary African club and pop rhythms — from Lagos Afrobeats and Accra Azonto to Johannesburg Amapiano, Gqom, and Kinshasa Ndombolo — fuse West and Southern African log-drum syncopation and timelines with modern drum machines and sub-bass.',
+    instruments: ['log drum', 'shaker', 'talking drum', 'TR-808', 'conga'],
+    keyRhythms: ['Amapiano', 'Afrobeats', 'Gqom', 'Kuduro', 'Ndombolo'],
+  },
+  {
+    id: 'north-east-african',
+    label: 'North & East Africa',
+    short: 'N/E Africa',
+    intro:
+      'From Maghrebi Gnawa and Chaabi 6/8 trances to Ethiopian Eskista shoulder-dance grooves, Sudanese daluka, and Swahili Taarab along the Indian Ocean coast — polyrhythmic hand drums, iron qraqeb castanets, and lilting compound meters.',
+    instruments: ['qraqeb', 'bendir', 'kebero', 'daluka', 'oud'],
+    keyRhythms: ['Gnawa', 'Eskista', 'Chaabi 6/8', 'Taarab', 'Benga'],
+  },
+  {
+    id: 'central-asian-pacific',
+    label: 'Central Asia & Pacific',
+    short: 'C. Asia / Pac',
+    intro:
+      'Galloping Uzbek and Tajik doira frame-drum cycles, Kazakh horse-gait meters, and Polynesian/Melanesian slit-drum ensembles (pātē and tōʻere) where interlocking wooden percussion drives ceremonial dance.',
+    instruments: ['doira', 'dutar', 'tōʻere', 'pātē', 'slit drum'],
+    keyRhythms: ['Ufar', 'Shashmaqam', 'Tahitian Otea', 'Siva'],
+  },
+  {
+    id: 'caucasus-mediterranean',
+    label: 'Caucasus & Mediterranean',
+    short: 'Caucasus / Med',
+    intro:
+      'Southern Italian pizzica and tarantella tamburello frenzies, Greek island syrtos and zeibekiko 9/8, Armenian dhol and Georgian doli dances — frame drums and double-headed drums driving ecstatic 6/8 and asymmetric meters.',
+    instruments: ['tamburello', 'dhol', 'doli', 'daouli', 'tammorra'],
+    keyRhythms: ['Tarantella', 'Pizzica', 'Zeibekiko 9/8', 'Lezginka', 'Kochari'],
+  },
+  {
+    id: 'global-electronic',
+    label: 'Global Electronic',
+    short: 'Global Elec',
+    intro:
+      'Club hybrids born across the Global South and diaspora: Baile Funk tamborzão, Reggaeton dembow, Cumbia rebajada, Singeli, Jersey/Baltimore club, and UK Afroswing — regional syncopations re-engineered for sound systems.',
+    instruments: ['TR-808', 'sampler', 'atabaque', 'güiro', 'sub-bass'],
+    keyRhythms: ['Dembow', 'Tamborzão', 'Singeli', 'Jersey Club', 'Cumbia Digital'],
+  },
+  {
+    id: 'underground-electronic',
+    label: 'Underground Electronic',
+    short: 'Underground',
+    intro:
+      'Left-field and high-tempo club lineages: Chicago footwork, UK garage and 2-step, dubstep half-time, breakbeat hardcore, electro, IDM, and minimal techno — pushing syncopation, micro-swing, and polyrhythmic polymeters to the edge.',
+    instruments: ['TR-909', 'TR-808', 'MPC', 'modular synth', 'breakbeat sampler'],
+    keyRhythms: ['2-Step Garage', 'Footwork', 'Dubstep Half-Time', 'Electro', 'Jungle'],
+  },
+  {
+    id: 'internet-born',
+    label: 'Internet-Born',
+    short: 'Net-Born',
+    intro:
+      'Post-2010 micro-genres forged in online bedroom communities: hyperpop, phonk, lo-fi beats, vaporwave, drill, and glitch-core — blending distorted 808 cowbells, sliding subs, swung MPC hats, and hyper-compressed snares.',
+    instruments: ['808 cowbell', 'sliding 808', 'DAW sampler', 'bitcrusher'],
+    keyRhythms: ['Drift Phonk', 'UK Drill', 'Lo-Fi Boom Bap', 'Hyperpop', 'Glitch-Hop'],
+  },
+  {
     id: 'exercise',
     label: 'Polyrhythm Exercises',
     short: 'Exercises',

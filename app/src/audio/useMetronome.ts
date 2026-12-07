@@ -143,9 +143,15 @@ export function useMetronome(engine: SoundEngine, opts: MetronomeOptions): UseMe
   const [countInBars, setCountInBars] = useState(0);
   const [countingIn, setCountingIn] = useState(false);
   const [trainerOn, setTrainerOn] = useState(false);
-  const [trainerCfg, setTrainerCfg] = useState<TrainerCfg>({
-    from: 100, to: 160, step: 5, bars: 16, seconds: 180, mode: 'cycles',
-  });
+  const [trainerCfg, setTrainerCfg] = useState<TrainerCfg>(() => ({
+    from: Math.max(30, Math.round(opts.initialBpm * 0.75)),
+    to: Math.max(40, Math.round(opts.initialBpm)),
+    step: 5,
+    bars: 8,
+    seconds: 120,
+    mode: 'cycles',
+    atTarget: 'hold',
+  }));
   const [trainerBar, setTrainerBar] = useState(0);
   const [trainerCycleStartMs, setTrainerCycleStartMs] = useState<number | null>(null);
   const [masterVolume, setMasterVolumeState] = useState(() => getMasterVolume());

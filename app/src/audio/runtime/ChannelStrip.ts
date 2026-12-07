@@ -104,12 +104,24 @@ export class ChannelStrip {
     this.dlySend = withDly.send;
   }
 
-  /** Apply mixer parameters (level/pan/sends). */
+  /** Apply mixer parameters (level/pan/sends) with click-free smoothing. */
   applyParams(p: ChannelStripParams): void {
-    this.level.gain.value = Math.max(0, Math.min(1, p.level));
-    this.panner.pan.value = Math.max(-1, Math.min(1, p.pan));
-    this.revSend.gain.value = Math.max(0, Math.min(1, p.reverbSend));
-    this.dlySend.gain.value = Math.max(0, Math.min(1, p.delaySend));
+    const level = Math.max(0, Math.min(1, p.level));
+    const pan = Math.max(-1, Math.min(1, p.pan));
+    const rev = Math.max(0, Math.min(1, p.reverbSend));
+    const dly = Math.max(0, Math.min(1, p.delaySend));
+    const now = this.ctx.currentTime ?? 0;
+    const smooth = (param: AudioParam, target: number) => {
+      if (typeof param.setTargetAtTime === 'function') {
+        param.setTargetAtTime(target, now, 0.012);
+      } else {
+        param.value = target;
+      }
+    };
+    smooth(this.level.gain, level);
+    smooth(this.panner.pan, pan);
+    smooth(this.revSend.gain, rev);
+    smooth(this.dlySend.gain, dly);
   }
 
   /** Swap or update the channel's color FX.

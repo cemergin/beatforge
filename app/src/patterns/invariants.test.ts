@@ -11,6 +11,8 @@ import { describe, expect, it } from 'vitest';
 import { PATTERNS } from './seed';
 import { PatternSchema } from './schema';
 import { trackMeta, type Velocity, type Pattern } from './types';
+import { REGION_BY_ID } from '../modes/Library/regions';
+import { Clap, CLAP_PRESETS } from '../audio/machines/voice/clap';
 
 type Inv = { id: string; msg: string };
 
@@ -201,6 +203,30 @@ describe('Pattern library invariants', () => {
       if (!tr) continue;
       const pattern = trackMeta(tr, p.steps).pattern;
       expect(pattern[0]).toBeLessThanOrEqual(1); // sam must not be an accent
+    }
+  });
+
+  it('every pattern region is registered in Library REGION_BY_ID (0 orphaned patterns)', () => {
+    const missing = [...new Set(PATTERNS.map((p) => p.region).filter((r) => !REGION_BY_ID[r]))];
+    expect(missing).toEqual([]);
+  });
+
+  it('agbekor HH carries canonical 12/8 Ewe bell (0,2,4,5,7,9,11)', () => {
+    const p = PATTERNS.find((x) => x.id === 'agbekor')!;
+    const hh = trackMeta(p.tracks.HH!, p.steps).pattern;
+    const hits = hh.flatMap((v, i) => (v > 0 ? [i] : []));
+    expect(hits).toEqual([0, 2, 4, 5, 7, 9, 11]);
+  });
+
+  it('curcuna uses canonical Ottoman 10/8 grouping [3,2,2,3]', () => {
+    const p = PATTERNS.find((x) => x.id === 'curcuna')!;
+    expect(p.grouping).toEqual([3, 2, 2, 3]);
+  });
+
+  it('all CLAP_PRESETS (including finger) satisfy Clap.schema', () => {
+    for (const [name, preset] of Object.entries(CLAP_PRESETS)) {
+      const res = Clap.schema.safeParse({ ...Clap.defaults, ...preset });
+      expect(res.success, `preset "${name}" failed schema`).toBe(true);
     }
   });
 });

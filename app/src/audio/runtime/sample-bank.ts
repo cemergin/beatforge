@@ -33,9 +33,12 @@ export const SAMPLE_URLS: Record<SampleId, string> = {
   ohkawaMute: `${DIRT_BASE}/east/001_ohkawa_mute.wav`,
 };
 
-// Per-AudioContext decoded buffer cache + in-flight fetch deduplication.
+// Per-AudioContext decoded buffer cache, in-flight deduplication, and
+// failure backoff so offline playback doesn't spam fetch() on every hit.
 const bufferCache = new WeakMap<AudioContext, Map<SampleId, AudioBuffer>>();
 const inFlight = new WeakMap<AudioContext, Map<SampleId, Promise<AudioBuffer | null>>>();
+const failedAt = new WeakMap<AudioContext, Map<SampleId, number>>();
+const RETRY_COOLDOWN_MS = 30_000;
 
 function getMap<T>(wm: WeakMap<AudioContext, Map<SampleId, T>>, ctx: AudioContext): Map<SampleId, T> {
   let m = wm.get(ctx);
@@ -47,7 +50,8 @@ function getMap<T>(wm: WeakMap<AudioContext, Map<SampleId, T>>, ctx: AudioContex
 }
 
 /** Kick off an async fetch + decode for a sample if not already cached.
- *  Safe to call repeatedly; deduplicates concurrent fetches. */
+ *  Safe to call repeatedly; deduplicates concurrent fetches and backs off
+ *  after network errors so offline play stays quiet and allocation-free. */
 export function loadSampleBuffer(ctx: AudioContext, id: SampleId): Promise<AudioBuffer | null> {
   const cached = getMap(bufferCache, ctx).get(id);
   if (cached) return Promise.resolve(cached);
@@ -55,6 +59,12 @@ export function loadSampleBuffer(ctx: AudioContext, id: SampleId): Promise<Audio
   const pendingMap = getMap(inFlight, ctx);
   const existing = pendingMap.get(id);
   if (existing) return existing;
+
+  const failMap = getMap(failedAt, ctx);
+  const lastFail = failMap.get(id);
+  if (lastFail !== undefined && Date.now() - lastFail < RETRY_COOLDOWN_MS) {
+    return Promise.resolve(null);
+  }
 
   const url = SAMPLE_URLS[id];
   if (!url || typeof fetch !== 'function') return Promise.resolve(null);
@@ -67,10 +77,12 @@ export function loadSampleBuffer(ctx: AudioContext, id: SampleId): Promise<Audio
     .then((ab) => ctx.decodeAudioData(ab))
     .then((buf) => {
       getMap(bufferCache, ctx).set(id, buf);
+      failMap.delete(id);
       pendingMap.delete(id);
       return buf;
     })
     .catch(() => {
+      failMap.set(id, Date.now());
       pendingMap.delete(id);
       return null;
     });

@@ -13,6 +13,9 @@ export interface TrainerCfg {
    *  switches between them. */
   seconds: number;
   mode: 'cycles' | 'time';
+  /** What to do after reaching `to` and completing one plateau cycle.
+   *  'hold' keeps playing at target BPM; 'stop' stops transport. */
+  atTarget?: 'hold' | 'stop';
 }
 
 interface Props {
@@ -22,13 +25,15 @@ interface Props {
   setOn: (on: boolean) => void;
   bar: number;
   bpm: number;
+  defaultBpm?: number;
   cycleStartMs: number | null;
 }
 
-export function Trainer({ cfg, setCfg, on, setOn, bar, bpm, cycleStartMs }: Props) {
+export function Trainer({ cfg, setCfg, on, setOn, bar, bpm, defaultBpm, cycleStartMs }: Props) {
   const t = useT();
   const progress = Math.max(0, Math.min(1, (bpm - cfg.from) / Math.max(1, cfg.to - cfg.from)));
   const barsInCycle = cfg.mode === 'cycles' ? bar % cfg.bars : 0;
+  const atTarget = cfg.atTarget ?? 'hold';
 
   // Local rAF clock for the time-mode fill bar — only runs while the
   // trainer's time cycle is actively counting down.
@@ -53,9 +58,25 @@ export function Trainer({ cfg, setCfg, on, setOn, bar, bpm, cycleStartMs }: Prop
     <div className="bf-panel bf-trainer">
       <div className="bf-panel-head">
         <span>{t('trainer.title')}</span>
-        <button className={`bf-toggle ${on ? 'on' : ''}`} onClick={() => setOn(!on)}>
-          {on ? t('trainer.on') : t('trainer.off')}
-        </button>
+        <div className="bf-trainer-head-actions">
+          {defaultBpm && (
+            <button
+              type="button"
+              className="bf-chip-btn"
+              onClick={() => setCfg({
+                ...cfg,
+                from: Math.max(30, Math.round(defaultBpm * 0.7)),
+                to: Math.round(defaultBpm),
+              })}
+              title={`Set ramp to 70%–100% of pattern tempo (${Math.max(30, Math.round(defaultBpm * 0.7))}→${Math.round(defaultBpm)})`}
+            >
+              70%→100%
+            </button>
+          )}
+          <button type="button" className={`bf-toggle ${on ? 'on' : ''}`} onClick={() => setOn(!on)}>
+            {on ? t('trainer.on') : t('trainer.off')}
+          </button>
+        </div>
       </div>
 
       <div className="bf-trainer-ramp">
@@ -92,8 +113,15 @@ export function Trainer({ cfg, setCfg, on, setOn, bar, bpm, cycleStartMs }: Prop
             ariaLabel="Trainer seconds between BPM bumps" />
         )}
         <div className="bf-mode-seg">
-          <button className={cfg.mode === 'cycles' ? 'on' : ''} onClick={() => setCfg({ ...cfg, mode: 'cycles' })}>{t('trainer.bars')}</button>
-          <button className={cfg.mode === 'time' ? 'on' : ''} onClick={() => setCfg({ ...cfg, mode: 'time' })}>{t('trainer.sec')}</button>
+          <button type="button" className={cfg.mode === 'cycles' ? 'on' : ''} onClick={() => setCfg({ ...cfg, mode: 'cycles' })}>{t('trainer.bars')}</button>
+          <button type="button" className={cfg.mode === 'time' ? 'on' : ''} onClick={() => setCfg({ ...cfg, mode: 'time' })}>{t('trainer.sec')}</button>
+        </div>
+      </div>
+      <div className="bf-row bf-trainer-end-row">
+        <label>At target</label>
+        <div className="bf-mode-seg">
+          <button type="button" className={atTarget === 'hold' ? 'on' : ''} onClick={() => setCfg({ ...cfg, atTarget: 'hold' })}>Hold</button>
+          <button type="button" className={atTarget === 'stop' ? 'on' : ''} onClick={() => setCfg({ ...cfg, atTarget: 'stop' })}>Stop</button>
         </div>
       </div>
       {on && cfg.mode === 'cycles' && (

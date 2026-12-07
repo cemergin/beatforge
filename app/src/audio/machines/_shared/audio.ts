@@ -49,22 +49,26 @@ export function startNoise(src: AudioBufferSourceNode, when: number, stopAt: num
   src.stop(stopAt);
 }
 
-// Cached soft-clipping tanh curve for warm analog-style drum body saturation.
-let softClipCurve: Float32Array<ArrayBuffer> | null = null;
+// Cached soft-clipping tanh curves keyed by quantized drive so every
+// voice/preset gets its true drive curve without per-hit allocations.
+const softClipCurves = new Map<number, Float32Array<ArrayBuffer>>();
 
 export function createSoftClipper(ctx: AudioContext, drive = 1.6): WaveShaperNode {
   const ws = ctx.createWaveShaper();
-  if (!softClipCurve) {
+  const safeDrive = Math.max(0.1, drive);
+  const key = Math.round(safeDrive * 20);
+  let curve = softClipCurves.get(key);
+  if (!curve) {
     const n = 256;
-    const curve = new Float32Array(new ArrayBuffer(n * 4));
-    const norm = Math.tanh(drive);
+    curve = new Float32Array(new ArrayBuffer(n * 4));
+    const norm = Math.tanh(safeDrive);
     for (let i = 0; i < n; i++) {
       const x = (i * 2) / (n - 1) - 1;
-      curve[i] = Math.tanh(x * drive) / norm;
+      curve[i] = Math.tanh(x * safeDrive) / norm;
     }
-    softClipCurve = curve;
+    softClipCurves.set(key, curve);
   }
-  ws.curve = softClipCurve;
+  ws.curve = curve;
   ws.oversample = '2x';
   return ws;
 }

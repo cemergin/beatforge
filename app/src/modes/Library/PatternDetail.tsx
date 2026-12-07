@@ -113,7 +113,17 @@ export function PatternDetail({
       }
       if (e.code === 'Space') {
         const el = e.target as HTMLElement | null;
-        if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+        if (
+          el
+          && (
+            el.tagName === 'INPUT'
+            || el.tagName === 'TEXTAREA'
+            || el.tagName === 'SELECT'
+            || el.tagName === 'BUTTON'
+            || el.tagName === 'A'
+            || el.isContentEditable
+          )
+        ) return;
         e.preventDefault();
         void togglePreview();
       }

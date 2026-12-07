@@ -217,5 +217,19 @@ export const KIT_COLOR_FX: Partial<Record<KitId, ColorFx>> = {
   liven: { type: 'bitcrush',  bits: 10,    rate: 11000, mix: 0.55 },
 };
 
+/** Optional culturally accurate voice labels for acoustic / world kits
+ *  so Practice & Studio display authentic instrument names (Düm/Tek,
+ *  Bayan/Dayan, Gong/Bell, Taiko/Shime, etc.) instead of Kick/Snare/Hat. */
+export const KIT_VOICE_LABELS: Partial<Record<KitId, Record<VoiceId, string>>> = {
+  frameDrum: { KK: 'Düm', SN: 'Tek', HH: 'Riq', OH: 'Frame', CP: 'Palmas' },
+  tabla:     { KK: 'Bayan', SN: 'Dayan', HH: 'Te', OH: 'Dhin', CP: 'Flick' },
+  realTabla: { KK: 'Bayan', SN: 'Dayan', HH: 'Te', OH: 'Dhin', CP: 'Flick' },
+  gamelan:   { KK: 'Gong', SN: 'Bell', HH: 'Agogo', OH: 'Tank', CP: 'Wood' },
+  congas:    { KK: 'Conga', SN: 'Djembe', HH: 'Caxixi', OH: 'Bongo', CP: 'Palmas' },
+  latin:     { KK: 'Clave', SN: 'Block', HH: 'Maraca', OH: 'Agogo', CP: 'Palmas' },
+  realEast:  { KK: 'Taiko', SN: 'Shime', HH: 'Hyoshigi', OH: 'Ohkawa', CP: 'Mute' },
+  '727':     { KK: 'Cowbell', SN: 'Clave', HH: 'Agogo', OH: 'Block', CP: 'Clap' },
+};
+
 /** Re-export ALL_KITS for downstream tests + UIs to iterate kits. */
 export { ALL_KITS };

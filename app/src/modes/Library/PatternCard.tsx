@@ -22,38 +22,34 @@ function PatternCardImpl({ pattern, starred, onClick, onToggleStar, onPractice, 
   const region = REGION_BY_ID[pattern.region];
   const tempo = naturalTempo(pattern.bpm.default, pattern.stepUnit, pattern.timeSig);
   return (
-    <button
+    <article
       className="bf-lib-tile"
       onClick={() => onClick?.(pattern.id)}
-      type="button"
     >
       <div className="bf-lib-tile-head">
-        <div>
-          <div className="bf-lib-tile-name">{pattern.name}</div>
-          <div className="bf-lib-tile-origin">{pattern.origin}</div>
-        </div>
+        <button
+          type="button"
+          className="bf-lib-tile-open"
+          onClick={(e) => { e.stopPropagation(); onClick?.(pattern.id); }}
+        >
+          <span className="bf-lib-tile-name">{pattern.name}</span>
+          <span className="bf-lib-tile-origin">{pattern.origin}</span>
+        </button>
         <div className="bf-lib-tile-badges">
           {onToggleStar && (
-            <span
-              role="button"
-              tabIndex={0}
+            <button
+              type="button"
               className={`bf-star ${starred ? 'on' : ''}`}
               onClick={(e) => {
                 e.stopPropagation();
                 onToggleStar(pattern.id);
               }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onToggleStar(pattern.id);
-                }
-              }}
               title={starred ? 'Unstar' : 'Star'}
               aria-label={starred ? 'Unstar pattern' : 'Star pattern'}
+              aria-pressed={starred}
             >
               {starred ? '★' : '☆'}
-            </span>
+            </button>
           )}
         </div>
       </div>
@@ -80,40 +76,28 @@ function PatternCardImpl({ pattern, starred, onClick, onToggleStar, onPractice, 
       {(onPractice || onStudio) && (
         <div className="bf-lib-tile-actions">
           {onPractice && (
-            <span
-              role="button"
-              tabIndex={0}
+            <button
+              type="button"
               className="bf-tile-act primary"
               onClick={(e) => { e.stopPropagation(); onPractice(pattern.id); }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault(); e.stopPropagation(); onPractice(pattern.id);
-                }
-              }}
               title="Open directly in Practice"
             >
               Practice →
-            </span>
+            </button>
           )}
           {onStudio && (
-            <span
-              role="button"
-              tabIndex={0}
+            <button
+              type="button"
               className="bf-tile-act"
               onClick={(e) => { e.stopPropagation(); onStudio(pattern); }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault(); e.stopPropagation(); onStudio(pattern);
-                }
-              }}
               title="Open directly in Studio"
             >
               Studio →
-            </span>
+            </button>
           )}
         </div>
       )}
-    </button>
+    </article>
   );
 }
 
