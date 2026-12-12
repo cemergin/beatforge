@@ -5118,6 +5118,46 @@ input[type="range"]:disabled {
   flex-shrink: 0;
 }
 
+/* ── MeterBar grid definition (÷2 / ×2) control ── */
+.bf-meter-def {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: var(--bg-sunk);
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-pill);
+}
+.bf-meter-def-btn {
+  padding: 3px 8px;
+  border-radius: var(--r-pill);
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  color: var(--fg);
+  background: var(--bg-2);
+  border: var(--bw-1) solid var(--line);
+  cursor: pointer;
+  transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+}
+.bf-meter-def-btn:hover:not(:disabled) {
+  background: var(--accent-btn);
+  border-color: var(--accent-btn);
+  color: var(--accent-fg);
+}
+.bf-meter-def-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.bf-meter-def-readout {
+  padding: 0 6px;
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 /* ── Respect reduced-motion preference ── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

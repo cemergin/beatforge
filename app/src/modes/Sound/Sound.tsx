@@ -8,6 +8,7 @@ import { exportStudioWavLoop } from '../../audio/exportWav';
 import { useSession } from '../../modules/session';
 import { useT } from '../../i18n';
 import { ALL_KITS, ALL_VOICES, KIT_GROUPS, KIT_LABELS, type KitId } from '../../patterns/types';
+import { createFresh808Pattern, rescaleSteps } from '../../patterns/freshPattern';
 import { buildKitMachine } from '../../audio/runtime/kit-presets';
 import { defaultChannelEffects } from '../../patterns/types-sound';
 import {
@@ -462,15 +463,17 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
     setSequence(emptySequence(stepsPerBar));
   }, [stepsPerBar]);
 
-  // Switch meter — resize each row to the new bar length so existing
-  // beats survive when possible (truncate excess on shrink, pad with
-  // 0s on grow). Also reset grouping to the new preset's canonical
-  // (a different meter has its own native grouping). Engine re-anchors
-  // automatically on setStepUnit.
-  const onMeterChange = useCallback((m: MeterPreset) => {
+  // Switch meter or grid definition (×2 / ÷2) — rescales each row so
+  // doubling/halving definition keeps every hit on its exact beat.
+  const onMeterChange = useCallback((m: MeterPreset, rescale?: 'double' | 'halve') => {
+    const targetSteps = sumGroup(m.grouping);
     setMeter(m);
     setGrouping([...m.grouping]);
-    setSequence((prev) => resizeSequence(prev, sumGroup(m.grouping)));
+    setSequence((prev) => (
+      rescale
+        ? prev.map((row) => rescaleSteps(row, targetSteps, rescale))
+        : resizeSequence(prev, targetSteps)
+    ));
   }, []);
 
   // Permutation picker — keep stepsPerBar but reorder the additive
@@ -698,6 +701,8 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
     }
   }, [savedKitId, refreshSavedKitList]);
 
+  // Start a fresh 4-channel (Kick, Snare, Hat, Open Hat), 4/4 (4 quarters),
+  // TR-808 starter pattern in Studio (and sync straight into session).
   const onNewBlank = useCallback(() => {
     if (isPlaying) {
       engine.stop();
@@ -705,41 +710,39 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
       setCurrentStep(-1);
     }
     const freshName = nextPatternName(savedList.map((p) => p.name));
-    const freshId = kebabId(freshName);
+    const fresh = createFresh808Pattern(freshName);
+    const nextMeter: MeterPreset = {
+      label: fresh.timeSig,
+      grouping: [...fresh.grouping],
+      stepUnit: fresh.stepUnit,
+    };
+    const nextSeq: SoundSequence = [
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+    ];
+    lastPushedRef.current = {
+      sequence: nextSeq,
+      grouping: [...fresh.grouping],
+      stepUnit: fresh.stepUnit,
+    };
     setName(freshName);
     setSavedId(null);
-    setSequence(emptySequence(stepsPerBar));
-    // Reset metadata via the shared default — each fresh pattern starts
-    // Library-ready. The user can still customize before save.
+    setMeter(nextMeter);
+    setGrouping([...fresh.grouping]);
+    setSequence(nextSeq);
     const md = defaultMetadata();
-    setDefaultKitState(md.defaultKit);
+    setDefaultKitState('808');
     setPatternRegion(md.region);
     setPatternGenre(md.genre);
-    setPatternTags([...md.tags]);
-    setPatternStory(md.story);
-    setSwingable(md.swingable);
-    // Mirror the fresh identity into session.pattern so Practice +
-    // Library + the Library 'local' filter see "this is a new pattern,
-    // nothing to play yet" instead of the previous pattern's name +
-    // hits. setPattern (not loadPattern) preserves the user's
-    // current channels/bpm/swing — the sequence-outbound effect will
-    // immediately push the empty tracks once the local sequence state
-    // commits on the next render.
-    session.setPattern((prev) => ({
-      ...prev,
-      id: freshId,
-      name: freshName,
-      origin: 'You',
-      tradition: 'user',
-      genre: md.genre,
-      region: md.region,
-      tags: [...md.tags],
-      story: undefined,
-      defaultKit: md.defaultKit,
-      swingable: md.swingable,
-      tracks: {},
-    }));
-  }, [engine, isPlaying, stepsPerBar, savedList, session]);
+    setPatternTags(['custom', '808']);
+    setPatternStory('');
+    setSwingable(true);
+    session.loadPattern(fresh);
+    setToast('New 4/4 · 808 pattern');
+    window.setTimeout(() => setToast(null), 1800);
+  }, [engine, isPlaying, savedList, session]);
 
   // ASDFG → channels 1-5 at amp 1.0; QWERT → same channels at amp 2.0
   // (accent). Numeric 1-5 also accepted.
@@ -992,6 +995,14 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
               placeholder="Pattern name"
               aria-label="Pattern name"
             />
+            <button
+              type="button"
+              className="bf-sound-saveBtn"
+              onClick={onNewBlank}
+              title="Start a fresh 4-channel 4/4 pattern with 808 sounds"
+            >
+              + new
+            </button>
             <button
               type="button"
               className="bf-sound-saveBtn bf-sound-saveBtn-primary"
@@ -1392,7 +1403,7 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
             label: next.timeSig,
             grouping: next.grouping,
             stepUnit: next.stepUnit,
-          })}
+          }, next.rescale)}
           onGroupingChange={onGroupingChange}
           onToggleCell={onToggleCell}
           mutedChannels={session.mutedChannels}

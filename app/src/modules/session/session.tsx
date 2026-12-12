@@ -78,6 +78,12 @@ function usedVoiceCount(p: Pattern): number {
     const meta = trackMeta(t, p.steps);
     if (meta.pattern && meta.pattern.some((v) => v !== 0)) lastUsed = i + 1;
   }
+  if (lastUsed === 0) {
+    // Blank starter pattern: preserve declared tracks (e.g. 4 channels: KK, SN, HH, OH).
+    for (let i = 0; i < ALL_VOICES.length; i++) {
+      if (p.tracks[ALL_VOICES[i]]) lastUsed = i + 1;
+    }
+  }
   return Math.max(1, lastUsed);
 }
 

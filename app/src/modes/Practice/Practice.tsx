@@ -3,8 +3,10 @@ import type { SoundEngine } from '../../audio/runtime/sound-engine';
 import { parseTimeSigDenom, stepToNaturalBpm } from '../../audio/tempo';
 import { useMetronome } from '../../audio/useMetronome';
 import { useSession } from '../../modules/session';
-import type { KitId, Pattern, StepUnit, Velocity, VoiceId } from '../../patterns/types';
+import type { KitId, Pattern, Velocity, VoiceId } from '../../patterns/types';
 import { ALL_VOICES, trackMeta } from '../../patterns/types';
+import { createFresh808Pattern, rescaleSteps } from '../../patterns/freshPattern';
+import type { MeterSelection } from '../../components/MeterBar';
 import { KIT_VOICE_LABELS } from '../../audio/runtime/kit-presets';
 import { PATTERNS, patternById } from '../../patterns/seed';
 import {
@@ -501,23 +503,17 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
     };
   });
 
-  // Live meter change in Practice — switches time signature, step count,
-  // subdivision, and grouping in place while resizing existing tracks and
-  // preserving custom channel sounds.
-  const handleSelectMeter = useCallback((next: {
-    timeSig: string; steps: number; stepUnit: StepUnit; grouping: number[];
-  }) => {
+  // Live meter & grid-definition change in Practice — switches time
+  // signature, step count, subdivision, and grouping in place while
+  // rescaling hits (×2 / ÷2 preserves exact beat positions).
+  const handleSelectMeter = useCallback((next: MeterSelection) => {
     setGrouping(next.grouping);
     session.setPattern((prev) => {
       const nextTracks: Pattern['tracks'] = {};
       for (const [voice, td] of Object.entries(prev.tracks) as Array<[VoiceId, Pattern['tracks'][VoiceId]]>) {
         if (!td) continue;
         const meta = trackMeta(td, prev.steps);
-        const cur = meta.pattern;
-        const resized: Velocity[] = cur.length >= next.steps
-          ? cur.slice(0, next.steps) as Velocity[]
-          : [...cur, ...Array<Velocity>(next.steps - cur.length).fill(0)];
-        nextTracks[voice] = resized;
+        nextTracks[voice] = rescaleSteps(meta.pattern, next.steps, next.rescale);
       }
       return {
         ...prev,
@@ -525,10 +521,32 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
         steps: next.steps,
         stepUnit: next.stepUnit,
         grouping: next.grouping.slice(),
+        mnemonics: next.steps === prev.steps ? prev.mnemonics : undefined,
         tracks: nextTracks,
       };
     });
   }, [session]);
+
+  // Start a fresh 4-channel (Kick, Snare, Hat, Open Hat), 4/4 (4 quarters),
+  // TR-808 starter pattern right from Practice.
+  const handleNewPattern = useCallback(() => {
+    if (playing) {
+      engine.stop();
+      setPlaying(false);
+      setCountingIn(false);
+      clearCountInTimer();
+    }
+    const fresh = createFresh808Pattern('New Pattern');
+    setKitOverrideState(null);
+    setActiveEnsembleId(null);
+    setGrouping(fresh.grouping);
+    setSwing(50);
+    setTrainerBar(0);
+    resetTaps();
+    session.loadPattern(fresh);
+    setShareToast('New 4/4 · 808 pattern');
+    window.setTimeout(() => setShareToast(null), 1800);
+  }, [playing, engine, clearCountInTimer, setCountingIn, setSwing, setTrainerBar, resetTaps, session]);
 
   // Save current Practice rhythm (beat + meter + tempo + active sounds)
   // straight into local IndexedDB so it appears in My Rhythms & Library.
@@ -679,6 +697,14 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
             <span className="bf-meta-badge">{pattern.timeSig}</span>
             <span className="bf-meta-badge alt">{grouping.join('+')}</span>
             {pattern.poly && <span className="bf-meta-badge alt">poly</span>}
+            <button
+              type="button"
+              className="bf-handoff-inline"
+              onClick={handleNewPattern}
+              title="Start a fresh 4-channel 4/4 pattern with 808 sounds"
+            >
+              + New
+            </button>
             {onOpenStudio && (
               <button
                 type="button"
