@@ -31,11 +31,10 @@
 export type Lang = 'en' | 'tr' | 'es' | 'zh' | 'fr' | 'hi' | 'ru' | 'ar';
 export const SUPPORTED_LANGS: readonly Lang[] = ['en', 'tr', 'es', 'zh', 'fr', 'hi', 'ru', 'ar'] as const;
 
-/** Picker labels — flag emojis (and 'ع' for Arabic since it spans 20+
- *  nations). Tooltips (LANG_NAME) carry the long form for screen readers
- *  and ambiguous badges. EN uses 🇬🇧 because it reads as "English the
- *  language" globally; 🇺🇸 reads as "American English specifically" to
- *  most non-American audiences. */
+/** Picker labels — flag emojis. Tooltips (LANG_NAME) carry the long
+ *  form for screen readers and ambiguous flags. EN uses 🇬🇧 because
+ *  it reads as "English the language" globally; 🇺🇸 reads as
+ *  "American English specifically" to most non-American audiences. */
 export const LANG_LABEL: Record<Lang, string> = {
   en: '🇬🇧',
   tr: '🇹🇷',
@@ -44,7 +43,7 @@ export const LANG_LABEL: Record<Lang, string> = {
   fr: '🇫🇷',
   hi: '🇮🇳',
   ru: '🇷🇺',
-  ar: 'ع',
+  ar: '🇱🇧',
 };
 
 /** Long-form name for the picker tooltip — shown in each locale's
