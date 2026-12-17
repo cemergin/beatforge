@@ -17,6 +17,7 @@ function Switcher() {
       <span data-testid="lang">{lang}</span>
       <button onClick={() => setLang('tr')}>tr</button>
       <button onClick={() => setLang('es')}>es</button>
+      <button onClick={() => setLang('ar')}>ar</button>
       <button onClick={() => setLang('en')}>en</button>
     </div>
   );
@@ -129,15 +130,32 @@ describe('i18n — provider + useT', () => {
     expect(localStorage.getItem('bf_lang')).toBe('es');
   });
 
-  it('updates document.documentElement.lang on change', () => {
+  it('detects Arabic from an ar-EG browser and sets dir="rtl"', () => {
+    Object.defineProperty(navigator, 'language', { value: 'ar-EG', configurable: true });
+    render(
+      <LangProvider>
+        <Consumer k="nav.practice" />
+      </LangProvider>,
+    );
+    expect(screen.getByTestId('out').textContent).toBe('التمارين');
+    expect(document.documentElement.lang).toBe('ar');
+    expect(document.documentElement.dir).toBe('rtl');
+  });
+
+  it('updates document.documentElement.lang and dir on change', () => {
     render(
       <LangProvider>
         <Switcher />
       </LangProvider>,
     );
     expect(document.documentElement.lang).toBe('en');
+    expect(document.documentElement.dir).toBe('ltr');
+    act(() => { screen.getByText('ar').click(); });
+    expect(document.documentElement.lang).toBe('ar');
+    expect(document.documentElement.dir).toBe('rtl');
     act(() => { screen.getByText('tr').click(); });
     expect(document.documentElement.lang).toBe('tr');
+    expect(document.documentElement.dir).toBe('ltr');
   });
 
   it('rejects unsupported localStorage values', () => {

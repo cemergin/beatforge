@@ -5597,6 +5597,42 @@ input[type="range"]:disabled {
   white-space: nowrap;
 }
 
+/* ── RTL (Arabic) support — UI prose flows RTL while musical timelines,
+   step grids, notation badges, sliders, knobs & map stay LTR ── */
+[dir="rtl"] .bf-step-grid,
+[dir="rtl"] .bf-linear-grid,
+[dir="rtl"] .bf-circular-wrap,
+[dir="rtl"] .bf-beat-dots,
+[dir="rtl"] .bf-mini-matrix,
+[dir="rtl"] .bf-mnemonics,
+[dir="rtl"] .bf-bpm-hero,
+[dir="rtl"] .bf-meta-badge,
+[dir="rtl"] .bf-meter-bar,
+[dir="rtl"] .bf-world-atlas,
+[dir="rtl"] .bf-knob-wrap,
+[dir="rtl"] .bf-dock-transport,
+[dir="rtl"] .bf-dock-dots,
+[dir="rtl"] .bf-inspector-stepper,
+[dir="rtl"] .bf-lib-bpm,
+[dir="rtl"] input[type="range"] {
+  direction: ltr;
+}
+[dir="rtl"] .bf-lib-tile-open,
+[dir="rtl"] .bf-dock-info {
+  text-align: right;
+  align-items: flex-end;
+}
+@media (max-width: 1079px) {
+  [dir="rtl"] .bf-lib-inspector {
+    right: auto;
+    left: 0;
+    border-radius: 0 var(--r-lg) var(--r-lg) 0;
+    border-right: var(--bw-1) solid var(--line);
+    border-left: none;
+    box-shadow: 12px 0 40px rgba(0, 0, 0, 0.35);
+  }
+}
+
 /* ── Respect reduced-motion preference ── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

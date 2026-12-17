@@ -14,6 +14,7 @@ export function LangProvider({ children }: { children: ReactNode }): React.JSX.E
     try { localStorage.setItem(STORAGE_KEY, lang); } catch { /* ignore */ }
     if (typeof document !== 'undefined') {
       document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     }
   }, [lang]);
 
