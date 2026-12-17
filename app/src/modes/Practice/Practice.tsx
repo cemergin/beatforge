@@ -4,7 +4,7 @@ import { parseTimeSigDenom, stepToNaturalBpm } from '../../audio/tempo';
 import { useMetronome } from '../../audio/useMetronome';
 import { useSession } from '../../modules/session';
 import type { KitId, Pattern, Velocity, VoiceId } from '../../patterns/types';
-import { ALL_VOICES, trackMeta } from '../../patterns/types';
+import { ALL_VOICES, isBuiltInPattern, isSavedUserPattern, patternSourceKind, trackMeta } from '../../patterns/types';
 import { createFresh808Pattern, rescaleSteps } from '../../patterns/freshPattern';
 import type { MeterSelection } from '../../components/MeterBar';
 import { KIT_VOICE_LABELS } from '../../audio/runtime/kit-presets';
@@ -81,8 +81,9 @@ function buildClickSkeleton(pattern: Pattern): Pattern {
 
 interface Props {
   engine: SoundEngine;
-  patternId: string;
   onPatternChange: (id: string) => void;
+  /** Notify App to refresh the user-pattern cache after a local save/import. */
+  onSavedPatternsChanged?: () => void;
   /** Hop to Studio with current pattern + sounds still live. */
   onOpenStudio?: () => void;
   /** Jump to Library to explore & pull in new rhythms. */
@@ -93,22 +94,17 @@ interface Props {
   onOpenSoundPattern?: (id: string) => void;
 }
 
-export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onOpenLibrary }: Props) {
+export function Practice({ engine, onPatternChange, onSavedPatternsChanged, onOpenStudio, onOpenLibrary }: Props) {
   const t = useT();
   const setPatternId = onPatternChange;
   const session = useSession();
-  // The seed pattern (read-only; Library + Practice's reset path).
-  const seedPattern: Pattern = useMemo(
-    () => patternById(patternId) ?? PATTERNS[0],
-    [patternId],
-  );
   // The live pattern lives in the session, with cell edits applied.
   // session.setPattern propagates to Studio + Sound; Library load
   // resets via session.loadPattern (called from App.tsx's bridge).
   const pattern: Pattern = session.pattern;
-  // Cleared by reset-to-original — derived from comparing pattern to
-  // seedPattern. The user-visible "↺" chip flips on identity change.
-  const hasEdits = pattern !== seedPattern && pattern.id === seedPattern.id;
+  const origin: Pattern = session.origin;
+  const sourceKind = patternSourceKind(pattern);
+  const hasEdits = session.dirty;
 
   const [playing, setPlaying] = useState(() => engine.running);
   const [cursors, setCursors] = useState<Record<string, number>>({});
@@ -211,8 +207,8 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
   }, [playing, pattern.id, pattern.name]);
 
   const defaultNaturalBpm = useMemo(
-    () => stepToNaturalBpm(seedPattern.bpm.default, seedPattern.stepUnit, parseTimeSigDenom(seedPattern.timeSig)),
-    [seedPattern],
+    () => stepToNaturalBpm(origin.bpm.default, origin.stepUnit, parseTimeSigDenom(origin.timeSig)),
+    [origin],
   );
 
   // Which saved ensemble (SoundKit) is currently applied — used to
@@ -261,42 +257,39 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
   }, []);
   useEffect(() => clearCountInTimer, [clearCountInTimer]);
 
-  // Pattern-change reset. Resets UI state (bpm, swing, grouping, kit) +
-  // stops playback. The engine.loadPattern call lives in the dependent
-  // effect below — pattern object identity changes when patternId
-  // changes, so the [pattern, grouping] effect re-fires once and we
-  // don't need a redundant load here.
-  //
-  // Initial-mount guard: when Practice mounts after Studio (same
-  // patternId, no external nav), the session already carries the
-  // user's edits (grouping, bpm, swing, channels). Resetting to the
-  // seed pattern's defaults here would silently undo those edits —
-  // a user-visible bug. Skip the very first run; subsequent
-  // patternId changes (Library card click, ?pattern= URL nav) are
-  // legitimate "user picked something new" resets.
-  const patternResetMountedRef = useRef(false);
+  // Sync local Practice UI state whenever session.origin changes via
+  // session.loadPattern (Library handoff, Starred/Recent click, Revert,
+  // + New). Skips initial mount (so Studio → Practice preserves edits)
+  // and skips in-place saves (`commitSavedPattern`) via skipNextOriginResetRef.
+  const originMountedRef = useRef(false);
+  const skipNextOriginResetRef = useRef(false);
   useEffect(() => {
-    if (!patternResetMountedRef.current) {
-      patternResetMountedRef.current = true;
+    if (!originMountedRef.current) {
+      originMountedRef.current = true;
+      return;
+    }
+    if (skipNextOriginResetRef.current) {
+      skipNextOriginResetRef.current = false;
       return;
     }
     engine.stop();
     setPlaying(false);
     setCountingIn(false);
     clearCountInTimer();
-    // Edit clearing now happens automatically via session.loadPattern
-    // (called from App.tsx's bridge effect when patternId changes).
-    setBpm(stepToNaturalBpm(seedPattern.bpm.default, seedPattern.stepUnit, parseTimeSigDenom(seedPattern.timeSig)));
-    setSwing(swingDefaultToSlider(seedPattern.swingDefault));
-    setGrouping(seedPattern.grouping);
-    setKitOverrideState(getKitOverride(seedPattern.id));
+    setBpm(stepToNaturalBpm(origin.bpm.default, origin.stepUnit, parseTimeSigDenom(origin.timeSig)));
+    setSwing(swingDefaultToSlider(origin.swingDefault));
+    setGrouping(origin.grouping.slice());
+    setKitOverrideState(getKitOverride(origin.id));
     setActiveEnsembleId(null);
     resetTaps();
-    writeStorage('bf_pattern', seedPattern.id);
+    if (isBuiltInPattern(origin) || isSavedUserPattern(origin)) {
+      writeStorage('bf_pattern', origin.id);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sync recent strip on deliberate pattern load.
+      setRecent(pushRecent(origin.id));
+    }
     setTrainerBar(0);
-    setRecent(pushRecent(seedPattern.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [patternId]);
+  }, [origin]);
 
   // session is read through a ref by the effects below so they can
   // reach session.channels / session.setKit without listing `session`
@@ -440,7 +433,9 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
         if (hl[idx]) { setPatternId(hl[idx]); }
       }
       if (e.key.toLowerCase() === 's' && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        setHighlights(toggleHighlight(patternId));
+        if (isBuiltInPattern(pattern) || isSavedUserPattern(pattern)) {
+          setHighlights(toggleHighlight(pattern.id));
+        }
       }
       if (e.key === '?' && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
@@ -457,7 +452,7 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [toggle, patternId, handleTap, setPatternId, setBpm, setTrainerBar, trainerCfg.step, shortcutsOpen, stageFocus]);
+  }, [toggle, pattern, handleTap, setPatternId, setBpm, setTrainerBar, trainerCfg.step, shortcutsOpen, stageFocus]);
 
   const curStep = useMemo(() => {
     if (!playing) return -1;
@@ -547,61 +542,86 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
     window.setTimeout(() => setShareToast(null), 1800);
   }, [playing, engine, clearCountInTimer, setCountingIn, setSwing, setTrainerBar, resetTaps, session]);
 
+  const handleGroupingChange = useCallback((nextGrouping: number[]) => {
+    setGrouping(nextGrouping);
+    session.setPattern((prev) => ({
+      ...prev,
+      grouping: nextGrouping.slice(),
+    }));
+  }, [session]);
+
   // Save current Practice rhythm (beat + meter + tempo + active sounds)
   // straight into local IndexedDB using the inline editable pattern name.
   const handleSavePractice = useCallback(async () => {
     const trimmed = pattern.name.trim() || `My ${pattern.timeSig} Groove`;
-    if (!pattern.name.trim()) {
-      session.setPattern((prev) => ({ ...prev, name: trimmed }));
-    }
     const now = Date.now();
-    const id = kebabId(trimmed);
+    const existingSavedId = isSavedUserPattern(pattern) ? pattern.id : null;
+    let id = existingSavedId ?? kebabId(trimmed);
+    // Never collide with a built-in Library pattern ID.
+    if (!existingSavedId && PATTERNS.some((p) => p.id === id)) {
+      id = `${id}-${now.toString(36).slice(-4)}`;
+    }
+    const existingRecord = existingSavedId
+      ? savedSoundPatterns.find((sp) => sp.id === existingSavedId)
+      : undefined;
     const quarterBpm = Math.round((bpm * 4) / Math.max(1, denom));
     const seq = sequenceFromPattern({ ...pattern, grouping }, session.channels.length);
     const { reverbWet, reverbSize, reverbDecay, delayWet, delayTime, delayFeedback } = session.masterMix;
+    const md = defaultMetadata();
+    const studio = {
+      id,
+      name: trimmed,
+      bpm: quarterBpm,
+      grouping: grouping.slice(),
+      stepUnit: pattern.stepUnit,
+      sequence: seq,
+      channels: session.channels.map((c) => ({
+        label: c.label,
+        machine: { ...c.machine },
+        effects: { ...c.effects, colorFx: { ...c.effects.colorFx } },
+      })),
+      countInBars,
+      swing: 0.5 + ((swing - 50) / 100) * 0.34,
+      strongAmp: strong / 100,
+      weakAmp: weak / 100,
+      reverbWet,
+      reverbSize,
+      reverbDecay,
+      delayWet,
+      delayTime,
+      delayFeedback,
+      createdAt: existingRecord?.createdAt ?? now,
+      updatedAt: now,
+      ...md,
+      region: isSavedUserPattern(pattern) ? pattern.region : md.region,
+      genre: isSavedUserPattern(pattern) ? pattern.genre : md.genre,
+      tags: isSavedUserPattern(pattern) ? [...pattern.tags] : ['user-saved'],
+      story: isSavedUserPattern(pattern) ? (pattern.story ?? '') : '',
+      defaultKit: activeKit,
+      swingable: pattern.swingable ?? false,
+    };
     try {
-      await saveStudioPattern({
-        id,
-        name: trimmed,
-        bpm: quarterBpm,
-        grouping: grouping.slice(),
-        stepUnit: pattern.stepUnit,
-        sequence: seq,
-        channels: session.channels.map((c) => ({
-          label: c.label,
-          machine: { ...c.machine },
-          effects: { ...c.effects, colorFx: { ...c.effects.colorFx } },
-        })),
-        countInBars,
-        swing: 0.5 + ((swing - 50) / 100) * 0.34,
-        strongAmp: strong / 100,
-        weakAmp: weak / 100,
-        reverbWet,
-        reverbSize,
-        reverbDecay,
-        delayWet,
-        delayTime,
-        delayFeedback,
-        createdAt: now,
-        updatedAt: now,
-        ...defaultMetadata(),
-        region: pattern.region,
-        genre: pattern.genre,
-        defaultKit: activeKit,
-        swingable: pattern.swingable ?? false,
-      });
+      await saveStudioPattern(studio);
+      const savedView = buildUserPatternView(studio);
+      skipNextOriginResetRef.current = true;
+      session.commitSavedPattern(savedView);
+      onSavedPatternsChanged?.();
       const list = await listSoundPatterns();
       setSavedSoundPatterns(list);
-      setShareToast(`Saved "${trimmed}"`);
+      setShareToast(existingSavedId ? `Updated "${trimmed}"` : `Saved "${trimmed}"`);
       window.setTimeout(() => setShareToast(null), 1800);
     } catch {
       setShareToast('Save failed');
       window.setTimeout(() => setShareToast(null), 1800);
     }
-  }, [pattern, grouping, bpm, denom, session, countInBars, swing, strong, weak, activeKit]);
+  }, [pattern, grouping, bpm, denom, session, countInBars, swing, strong, weak, activeKit, savedSoundPatterns, onSavedPatternsChanged]);
 
-  const starred = isHighlighted(patternId);
-  const starToggle = () => setHighlights(toggleHighlight(patternId));
+  const canStar = sourceKind === 'library' || sourceKind === 'saved';
+  const starred = canStar && isHighlighted(pattern.id);
+  const starToggle = () => {
+    if (!canStar) return;
+    setHighlights(toggleHighlight(pattern.id));
+  };
 
   // Smart share: short ?pattern=<id> for an unedited seed pattern
   // (compact, stable). Hash URL the moment the user's touched anything
@@ -626,13 +646,13 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
     window.setTimeout(() => setShareToast(null), 1800);
   }, [pattern, grouping, hasEdits, t]);
 
-  const origin = session.origin;
   const meterChanged = pattern.timeSig !== origin.timeSig
     || pattern.steps !== origin.steps
     || pattern.stepUnit !== origin.stepUnit;
   const groupingChanged = grouping.join('+') !== origin.grouping.join('+');
   const isDirty = session.dirty || groupingChanged;
-  const displayName = pattern.name || `Custom ${pattern.timeSig}`;
+  const displayName = pattern.name || 'New Pattern';
+  const detachedFromLibrary = isDirty && isBuiltInPattern(origin) && !isBuiltInPattern(pattern);
 
   const revertToOrigin = useCallback(() => {
     session.loadPattern(origin);
@@ -672,7 +692,7 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
                   title={t('practice.pattern_dirty_title')}
                   aria-label={t('practice.pattern_dirty')}
                 >
-                  {meterChanged ? 'custom' : 'edited'}
+                  {sourceKind === 'saved' ? 'edited' : 'unsaved'}
                 </span>
               )}
             </div>
@@ -680,7 +700,7 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
               <button
                 className="bf-share-btn"
                 onClick={() => void handleSavePractice()}
-                title={`Save "${displayName}" to My Rhythms`}
+                title={sourceKind === 'saved' ? `Update "${displayName}"` : `Save "${displayName}" to My Rhythms`}
                 aria-label="Save rhythm"
                 type="button"
               >
@@ -695,19 +715,26 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
               >
                 ↗
               </button>
-              <button
-                className={`bf-star ${starred ? 'on' : ''}`}
-                onClick={starToggle}
-                title={starred ? t('practice.unstar_title') : t('practice.star_title')}
-                aria-label={starred ? t('practice.unstar_label') : t('practice.star_label')}
-              >
-                {starred ? '★' : '☆'}
-              </button>
+              {canStar && (
+                <button
+                  className={`bf-star ${starred ? 'on' : ''}`}
+                  onClick={starToggle}
+                  title={starred ? t('practice.unstar_title') : t('practice.star_title')}
+                  aria-label={starred ? t('practice.unstar_label') : t('practice.star_label')}
+                >
+                  {starred ? '★' : '☆'}
+                </button>
+              )}
             </div>
           </div>
-          {!isDirty && pattern.origin && (
-            <div className="bf-pattern-origin">{pattern.origin}</div>
-          )}
+          <div className="bf-pattern-origin-row">
+            <span className={`bf-source-flag ${sourceKind}`}>
+              {sourceKind === 'library' ? 'Library' : sourceKind === 'saved' ? 'My Pattern' : 'New Pattern'}
+            </span>
+            {sourceKind === 'library' && pattern.origin && (
+              <span className="bf-pattern-origin">{pattern.origin}</span>
+            )}
+          </div>
           <div className="bf-pattern-meta">
             <span className="bf-meta-badge">{pattern.timeSig}</span>
             <span className="bf-meta-badge alt">{grouping.join('+')}</span>
@@ -739,15 +766,15 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
                 onClick={revertToOrigin}
                 title={`Restore original "${origin.name}" (${origin.timeSig})`}
               >
-                ↺ Revert
+                {detachedFromLibrary ? `↺ ${origin.name}` : '↺ Revert'}
               </button>
               <button
                 type="button"
                 className="bf-dirty-btn save"
                 onClick={() => void handleSavePractice()}
-                title={`Save "${displayName}" to My Rhythms`}
+                title={sourceKind === 'saved' ? `Update "${displayName}"` : `Save "${displayName}" to My Rhythms`}
               >
-                Save pattern
+                {sourceKind === 'saved' ? 'Update pattern' : 'Save pattern'}
               </button>
             </div>
           )}
@@ -810,7 +837,7 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
                 return (
                   <button
                     key={id}
-                    className={`bf-strip-chip ${id === patternId ? 'on' : ''}`}
+                    className={`bf-strip-chip ${id === pattern.id ? 'on' : ''}`}
                     onClick={() => setPatternId(id)}
                     title={p.name}
                   >
@@ -831,7 +858,7 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
                 return (
                   <button
                     key={id}
-                    className={`bf-strip-chip muted ${id === patternId ? 'on' : ''}`}
+                    className={`bf-strip-chip muted ${id === pattern.id ? 'on' : ''}`}
                     onClick={() => setPatternId(id)}
                     title={p.name}
                   >
@@ -846,7 +873,7 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
         {pattern.story && !meterChanged && (
           <Disclosure
             className="bf-story"
-            summary={isDirty ? `About original (${origin.name})` : t('practice.story_disclosure')}
+            summary={t('practice.story_disclosure')}
           >
             <p>{pattern.story}</p>
           </Disclosure>
@@ -875,10 +902,16 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
                       const studio = await loadStudioPattern(sp.id);
                       if (!studio) return;
                       const p = buildUserPatternView(studio);
+                      const d = parseTimeSigDenom(p.timeSig);
+                      const nextBpm = Math.round(sp.bpm * d / 4);
+                      skipNextOriginResetRef.current = true;
                       session.loadPattern(p);
                       session.setChannels(sp.channels);
-                      const d = parseTimeSigDenom(p.timeSig);
-                      session.setBpm(Math.round(sp.bpm * d / 4));
+                      session.setBpm(nextBpm);
+                      setBpm(nextBpm);
+                      setGrouping(p.grouping.slice());
+                      setKitOverrideState(null);
+                      setActiveEnsembleId(null);
                     }}
                     title={`Load — ${sp.bpm} BPM, ${sp.grouping.join('+')}`}
                   >
@@ -933,6 +966,7 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
                   const [pats, kits] = await Promise.all([listSoundPatterns(), listSoundKits()]);
                   setSavedSoundPatterns(pats);
                   setSavedSoundKits(kits);
+                  onSavedPatternsChanged?.();
                   setShareToast(`Imported ${res.patterns} rhythms · ${res.ensembles} ensembles`);
                 } catch {
                   setShareToast('Invalid backup file');
@@ -997,7 +1031,7 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
           view={view}
           onViewChange={setView}
           onSelectMeter={handleSelectMeter}
-          onGroupingChange={setGrouping}
+          onGroupingChange={handleGroupingChange}
           onToggleCell={(rowIdx, stepIdx) => {
             const tr = trackList[rowIdx];
             if (tr) toggleStep(tr, stepIdx);

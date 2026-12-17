@@ -88,6 +88,10 @@ export interface Session {
    *  reset to kit-derived defaults. The user's deliberate "I'm
    *  starting over" action. */
   loadPattern(p: Pattern): void;
+  /** Commit a newly saved user pattern as the clean baseline (`pattern`
+   *  and `origin` both become `saved`, clearing `dirty`) without touching
+   *  playback, channels, BPM, or swing. */
+  commitSavedPattern(saved: Pattern): void;
   /** Swap kit. Re-applies preset machines across every channel;
    *  pattern + bpm + swing stay where they are. */
   setKit(k: KitId): void;

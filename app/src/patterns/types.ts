@@ -150,6 +150,10 @@ export interface Pattern {
   origin: string;
   tradition: string;
   genre: Genre;
+  /** True for BeatForge's curated built-in library rhythms (stamped at seed
+   *  load). Automatically cleared when the user edits a library pattern so
+   *  it detaches into a fresh custom pattern with no stale origin/region. */
+  builtIn?: boolean;
 
   // Rhythmic shape
   timeSig: string;
@@ -217,4 +221,23 @@ export function trackMeta(track: Track, defaultSubdivisions: number): TrackMeta 
     cycle: track.cycle ?? track.pattern.length,
     pattern: track.pattern,
   };
+}
+
+/** True when this pattern is one of BeatForge's curated built-in Library rhythms. */
+export function isBuiltInPattern(p: Pattern): boolean {
+  return p.builtIn === true;
+}
+
+/** True when this pattern is a user-saved pattern persisted in IndexedDB. */
+export function isSavedUserPattern(p: Pattern): boolean {
+  return (p as Pattern & { user?: boolean }).user === true;
+}
+
+export type PatternSourceKind = 'library' | 'saved' | 'custom';
+
+/** Classify any pattern cleanly into Library, Saved (user), or Custom (unsaved). */
+export function patternSourceKind(p: Pattern): PatternSourceKind {
+  if (isBuiltInPattern(p)) return 'library';
+  if (isSavedUserPattern(p)) return 'saved';
+  return 'custom';
 }

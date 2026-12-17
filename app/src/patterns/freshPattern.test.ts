@@ -1,17 +1,78 @@
 import { describe, expect, it } from 'vitest';
-import { createFresh808Pattern, rescaleSteps } from './freshPattern';
+import { createFresh808Pattern, detachFromLibrary, rescaleSteps } from './freshPattern';
 import { PatternSchema } from './schema';
+import type { Pattern } from './types';
 
 describe('createFresh808Pattern', () => {
   it('builds a schema-valid 4-channel 4/4 quarter-note TR-808 starter', () => {
     const p = createFresh808Pattern('My Groove');
     expect(PatternSchema.safeParse(p).success).toBe(true);
+    expect(p.builtIn).toBe(false);
     expect(p.timeSig).toBe('4/4');
     expect(p.steps).toBe(4);
     expect(p.stepUnit).toBe(4);
     expect(p.grouping).toEqual([1, 1, 1, 1]);
     expect(p.defaultKit).toBe('808');
     expect(Object.keys(p.tracks)).toEqual(['KK', 'SN', 'HH', 'OH']);
+  });
+});
+
+describe('detachFromLibrary', () => {
+  const cubanSeed: Pattern = {
+    id: 'son-clave-3-2',
+    name: 'Son Clave 3-2',
+    origin: 'Cuba',
+    tradition: 'Son / Afro-Cuban',
+    builtIn: true,
+    genre: 'folk-dance',
+    timeSig: '4/4',
+    grouping: [4, 4, 4, 4],
+    steps: 16,
+    stepUnit: 16,
+    bpm: { default: 400, min: 280, max: 520 },
+    tracks: { KK: [2, 0, 0, 2, 0, 0, 2, 0, 0, 0, 2, 0, 2, 0, 0, 0] },
+    mnemonics: ['pa', '·', '·', 'pa', '·', '·', 'pa', '·', '·', '·', 'pa', '·', 'pa', '·', '·', '·'],
+    defaultKit: 'latin',
+    region: 'cuba-afrocaribbean',
+    country: 'Cuba',
+    difficulty: 'beginner',
+    tags: ['clave', 'cuba'],
+    instruments: ['claves'],
+    story: 'The foundational Cuban timeline.',
+    sources: ['Peñalosa'],
+    relatedIds: ['rumba-clave-3-2'],
+    swingable: false,
+  };
+
+  it('detaches a built-in library pattern into "New Pattern" and strips cultural provenance', () => {
+    const edited = { ...cubanSeed, tracks: { KK: [2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0] as const as Pattern['tracks']['KK'] } };
+    const detached = detachFromLibrary(cubanSeed, edited);
+    expect(detached.builtIn).toBe(false);
+    expect(detached.id).not.toBe(cubanSeed.id);
+    expect(detached.name).toBe('New Pattern');
+    expect(detached.origin).toBe('Custom');
+    expect(detached.tradition).toBe('user');
+    expect(detached.region).toBe('electronic-western');
+    expect(detached.country).toBeUndefined();
+    expect(detached.story).toBeUndefined();
+    expect(detached.sources).toBeUndefined();
+    expect(detached.instruments).toBeUndefined();
+    expect(detached.mnemonics).toBeUndefined();
+    expect(detached.relatedIds).toBeUndefined();
+    expect(detached.tags).toEqual(['custom']);
+  });
+
+  it('preserves an explicit user rename when detaching from library', () => {
+    const renamed = detachFromLibrary(cubanSeed, { ...cubanSeed, name: 'My Clave Remix' });
+    expect(renamed.builtIn).toBe(false);
+    expect(renamed.name).toBe('My Clave Remix');
+    expect(renamed.origin).toBe('Custom');
+  });
+
+  it('is a no-op for non-builtIn patterns', () => {
+    const custom = createFresh808Pattern('My Groove');
+    const updated = { ...custom, steps: 8 };
+    expect(detachFromLibrary(custom, updated)).toBe(updated);
   });
 });
 

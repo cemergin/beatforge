@@ -1,18 +1,47 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { SoundEngine } from '../../audio/runtime/sound-engine';
-import { KIT_GROUPS, KIT_LABELS, type KitId, type Pattern } from '../../patterns/types';
+import {
+  ALL_VOICES,
+  KIT_GROUPS,
+  KIT_LABELS,
+  isSavedUserPattern,
+  trackMeta,
+  type KitId,
+  type Pattern,
+  type VoiceId,
+} from '../../patterns/types';
+import { KIT_VOICE_LABELS } from '../../audio/runtime/kit-presets';
 import { naturalTempo } from '../../audio/tempo';
 import { PATTERNS, patternById } from '../../patterns/seed';
-import { BeatDots } from '../../components/BeatDots';
+import { GROUP_COLORS, groupIndexForStep } from '../../components/visual-helpers';
 import { useT, useLang } from '../../i18n';
-import { isHighlighted, toggleHighlight } from '../../lib/storage';
 import { REGION_BY_ID, localizedRegion } from './regions';
 import { sameGrouping, sameRegion, similarGroove } from './relatedRhythms';
 import { lineagesForPattern } from './lineages';
 
+const DEFAULT_VOICE_SHORT: Record<VoiceId, string> = {
+  KK: 'Kick',
+  SN: 'Snare',
+  HH: 'Hat',
+  OH: 'Open',
+  CP: 'Clap',
+};
+
 interface Props {
   pattern: Pattern;
-  engine: SoundEngine;
+  starred: boolean;
+  onToggleStar: (id: string) => void;
+  isPlaying: boolean;
+  previewStep: number;
+  previewScale: 0.5 | 0.75 | 1;
+  previewKit: KitId;
+  kitLocked: boolean;
+  onTogglePlay: (pattern: Pattern) => void;
+  onChangeScale: (scale: 0.5 | 0.75 | 1) => void;
+  onChangeKit: (kit: KitId | 'auto') => void;
+  onPrev?: () => void;
+  onNext?: () => void;
+  navIndex?: number;
+  navTotal?: number;
   onClose: () => void;
   onOpenPattern: (id: string) => void;
   onLoadInPractice: (id: string) => void;
@@ -20,23 +49,35 @@ interface Props {
 }
 
 export function PatternDetail({
-  pattern, engine, onClose, onOpenPattern, onLoadInPractice, onOpenInStudio,
+  pattern,
+  starred,
+  onToggleStar,
+  isPlaying,
+  previewStep,
+  previewScale,
+  previewKit,
+  kitLocked,
+  onTogglePlay,
+  onChangeScale,
+  onChangeKit,
+  onPrev,
+  onNext,
+  navIndex = -1,
+  navTotal = 0,
+  onClose,
+  onOpenPattern,
+  onLoadInPractice,
+  onOpenInStudio,
 }: Props) {
   const t = useT();
   const { lang } = useLang();
-  const [starred, setStarred] = useState<boolean>(() => isHighlighted(pattern.id));
-  const [previewing, setPreviewing] = useState(false);
-  const [previewScale, setPreviewScale] = useState<0.5 | 0.75 | 1>(1);
-  const [previewKit, setPreviewKit] = useState<KitId>(pattern.defaultKit);
-  const [previewStep, setPreviewStep] = useState(-1);
   const [shareToast, setShareToast] = useState<string | null>(null);
+
   const tempo = useMemo(
     () => naturalTempo(pattern.bpm.default, pattern.stepUnit, pattern.timeSig),
     [pattern.bpm.default, pattern.stepUnit, pattern.timeSig],
   );
 
-  // One smart share: short ?pattern=<id> for seed library entries,
-  // ?p=<hash> for anything the recipient can't look up themselves.
   const copyShareLink = useCallback(async () => {
     try {
       const { buildSmartShareUrl } = await import('../../patterns/serialize');
@@ -57,154 +98,145 @@ export function PatternDetail({
   }), [pattern]);
   const lineages = useMemo(() => lineagesForPattern(pattern.id), [pattern.id]);
 
-  // Stop preview on unmount or when switching to a related pattern.
-  useEffect(() => {
-    return () => {
-      engine.stop();
-    };
-  }, [engine, pattern.id]);
-
-  // Animate BeatDots live while previewing so beat 1 + groupings are immediately legible.
-  useEffect(() => {
-    if (!previewing) return;
-    let raf = 0;
-    const tick = () => {
-      setPreviewStep(engine.audibleStep());
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [engine, previewing]);
-
-  const applyPreviewScale = useCallback((scale: 0.5 | 0.75 | 1) => {
-    setPreviewScale(scale);
-    if (previewing) {
-      engine.setNaturalBpm(Math.max(30, Math.round(tempo.value * scale)), tempo.denom);
-    }
-  }, [engine, previewing, tempo]);
-
-  const applyPreviewKit = useCallback((nextKit: KitId) => {
-    setPreviewKit(nextKit);
-    if (previewing) {
-      engine.setKit(nextKit);
-    }
-  }, [engine, previewing]);
-
-  const togglePreview = useCallback(async () => {
-    await engine.ensureCtx();
-    if (previewing) {
-      engine.stop();
-      setPreviewing(false);
-      setPreviewStep(-1);
-    } else {
-      // Set kit BEFORE loadPattern so reverb send & presets apply cleanly,
-      // and use setNaturalBpm (NOT raw step-BPM!) so previews play at the
-      // true musical tempo instead of 2×–4× too fast.
-      engine.setKit(previewKit);
-      engine.loadPattern(pattern);
-      engine.setNaturalBpm(Math.max(30, Math.round(tempo.value * previewScale)), tempo.denom);
-      engine.setSwing(pattern.swingable && pattern.swingDefault ? pattern.swingDefault : 0.5);
-      engine.start(0);
-      setPreviewing(true);
-    }
-  }, [engine, pattern, previewing, previewKit, previewScale, tempo]);
-
-  const toggleStar = useCallback(() => {
-    const next = toggleHighlight(pattern.id);
-    setStarred(next.includes(pattern.id));
-  }, [pattern.id]);
-
+  // Escape closes inspector; Left/Right arrows step through filtered results.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      const inField = el && (
+        el.tagName === 'INPUT'
+        || el.tagName === 'TEXTAREA'
+        || el.tagName === 'SELECT'
+        || el.isContentEditable
+      );
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
         return;
       }
-      if (e.code === 'Space') {
-        const el = e.target as HTMLElement | null;
-        if (
-          el
-          && (
-            el.tagName === 'INPUT'
-            || el.tagName === 'TEXTAREA'
-            || el.tagName === 'SELECT'
-            || el.tagName === 'BUTTON'
-            || el.tagName === 'A'
-            || el.isContentEditable
-          )
-        ) return;
+      if (inField) return;
+      if (e.key === 'ArrowLeft' && onPrev) {
         e.preventDefault();
-        void togglePreview();
+        onPrev();
+      } else if (e.key === 'ArrowRight' && onNext) {
+        e.preventDefault();
+        onNext();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, togglePreview]);
+  }, [onClose, onPrev, onNext]);
 
-  const loadHere = (id: string) => {
-    engine.stop();
-    setPreviewing(false);
-    setPreviewStep(-1);
-    onLoadInPractice(id);
-  };
-
-  const openStudioHere = () => {
-    if (!onOpenInStudio) return;
-    engine.stop();
-    setPreviewing(false);
-    setPreviewStep(-1);
-    onOpenInStudio(pattern);
-  };
-
-  const pickRelated = (id: string) => {
-    engine.stop();
-    setPreviewing(false);
-    setPreviewStep(-1);
-    onOpenPattern(id);
-  };
+  const voiceRows = useMemo(() => {
+    const kitNames = KIT_VOICE_LABELS[previewKit];
+    return ALL_VOICES
+      .filter((v) => pattern.tracks[v] !== undefined)
+      .map((v) => {
+        const meta = trackMeta(pattern.tracks[v]!, pattern.steps);
+        return {
+          id: v,
+          label: kitNames?.[v] ?? DEFAULT_VOICE_SHORT[v],
+          steps: meta.pattern,
+          isPoly: meta.subdivisions !== pattern.steps,
+        };
+      });
+  }, [pattern, previewKit]);
 
   const region = REGION_BY_ID[pattern.region];
+  const isUser = isSavedUserPattern(pattern);
 
   return (
-    <div className="bf-modal" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="bf-modal-body bf-detail" onClick={(e) => e.stopPropagation()}>
-        <div className="bf-modal-head">
-          <div>
-            <div className="bf-detail-headline">
-              <h2 className="bf-modal-title">{pattern.name}</h2>
-              <button
-                className={`bf-star ${starred ? 'on' : ''}`}
-                onClick={toggleStar}
-                type="button"
-                title={starred ? t('practice.unstar_title') : t('practice.star_title')}
-                aria-label={starred ? t('practice.unstar_label') : t('practice.star_label')}
-              >
-                {starred ? '★' : '☆'}
-              </button>
-            </div>
-            <div className="bf-modal-sub">
-              {pattern.origin} · {pattern.tradition}
-            </div>
+    <>
+      <div
+        className="bf-inspector-backdrop"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+      <aside
+        className="bf-lib-inspector"
+        aria-label={`Details for ${pattern.name}`}
+      >
+        <div className="bf-inspector-top">
+          <div className="bf-inspector-nav">
+            {onPrev && onNext && navTotal > 1 && (
+              <div className="bf-inspector-stepper" role="group" aria-label="Navigate results">
+                <button
+                  type="button"
+                  className="bf-step-nav-btn"
+                  onClick={onPrev}
+                  title="Previous rhythm (←)"
+                  aria-label="Previous rhythm"
+                >
+                  ←
+                </button>
+                <span className="bf-step-nav-pos">
+                  {navIndex >= 0 ? `${navIndex + 1} / ${navTotal}` : `${navTotal}`}
+                </span>
+                <button
+                  type="button"
+                  className="bf-step-nav-btn"
+                  onClick={onNext}
+                  title="Next rhythm (→)"
+                  aria-label="Next rhythm"
+                >
+                  →
+                </button>
+              </div>
+            )}
           </div>
-          <button
-            className="bf-modal-x"
-            onClick={onClose}
-            type="button"
-            aria-label={t('common.close')}
-          >
-            ×
-          </button>
+          <div className="bf-inspector-top-right">
+            <button
+              className={`bf-star ${starred ? 'on' : ''}`}
+              onClick={() => onToggleStar(pattern.id)}
+              type="button"
+              title={starred ? t('practice.unstar_title') : t('practice.star_title')}
+              aria-label={starred ? t('practice.unstar_label') : t('practice.star_label')}
+              aria-pressed={starred}
+            >
+              {starred ? '★' : '☆'}
+            </button>
+            <button
+              className="bf-modal-x"
+              onClick={onClose}
+              type="button"
+              aria-label={t('common.close')}
+              title="Close inspector (Esc)"
+            >
+              ×
+            </button>
+          </div>
         </div>
 
-        <div className="bf-detail-scroll">
-          <div className="bf-detail-player">
+        <div className="bf-inspector-head">
+          <h2 className="bf-inspector-title">{pattern.name}</h2>
+          <div className="bf-inspector-sub">
+            {isUser ? 'My Pattern · Saved locally' : `${pattern.origin} · ${pattern.tradition}`}
+          </div>
+          <div className="bf-detail-meta">
+            <span className={`bf-source-flag ${isUser ? 'saved' : 'library'}`}>
+              {isUser ? 'My Pattern' : 'Library'}
+            </span>
+            <span className="bf-meta-badge">{pattern.timeSig}</span>
+            <span className="bf-meta-badge alt">{pattern.grouping.join('+')}</span>
+            <span className="bf-meta-badge alt">{tempo.glyph}={Math.round(tempo.value * previewScale)}</span>
+            {!isUser && region && (
+              <span className="bf-meta-badge alt" style={{ color: region.color }}>
+                {localizedRegion(region, lang).short}
+              </span>
+            )}
+            {pattern.poly && <span className="bf-poly-badge">poly</span>}
+          </div>
+        </div>
+
+        {/* Dedicated live audition & visual step-matrix strip */}
+        <div className="bf-inspector-audition">
+          <div className="bf-inspector-controls">
             <button
-              className={`bf-play bf-detail-play ${previewing ? 'on' : ''}`}
-              onClick={togglePreview}
+              className={`bf-play bf-detail-play ${isPlaying ? 'on' : ''}`}
+              onClick={() => onTogglePlay(pattern)}
               type="button"
+              title="Play / Stop preview (Space)"
             >
-              {previewing ? (
+              {isPlaying ? (
                 <span><span className="bf-stop-ico" /> {t('detail.stop_preview')}</span>
               ) : (
                 <span><span className="bf-play-ico" /> {t('detail.play_preview')}</span>
@@ -216,7 +248,7 @@ export function PatternDetail({
                   key={s}
                   type="button"
                   className={`bf-bpm-scale-chip ${previewScale === s ? 'on' : ''}`}
-                  onClick={() => applyPreviewScale(s)}
+                  onClick={() => onChangeScale(s)}
                   title={`Preview at ${Math.round(s * 100)}% (${Math.round(tempo.value * s)} BPM)`}
                 >
                   {Math.round(s * 100)}%
@@ -225,11 +257,12 @@ export function PatternDetail({
             </div>
             <select
               className="bf-detail-kit-select"
-              value={previewKit}
-              onChange={(e) => applyPreviewKit(e.target.value as KitId)}
+              value={kitLocked ? previewKit : 'auto'}
+              onChange={(e) => onChangeKit(e.target.value as KitId | 'auto')}
               aria-label="Preview kit"
-              title="Audition this rhythm on any kit"
+              title="Use each rhythm's native kit (Auto) or lock a specific kit across previews"
             >
+              <option value="auto">Auto ({KIT_LABELS[pattern.defaultKit] ?? pattern.defaultKit})</option>
               {KIT_GROUPS.map((g) => (
                 <optgroup key={g.label} label={g.label}>
                   {g.kits.map((k) => (
@@ -240,39 +273,41 @@ export function PatternDetail({
                 </optgroup>
               ))}
             </select>
-            <BeatDots grouping={pattern.grouping} currentStep={previewing ? previewStep : -1} size={14} />
           </div>
 
-          <div className="bf-detail-meta">
-            <span className="bf-meta-badge">{pattern.timeSig}</span>
-            <span className="bf-meta-badge alt">{pattern.grouping.join('+')}</span>
-            {(() => {
-              const tempo = naturalTempo(pattern.bpm.default, pattern.stepUnit, pattern.timeSig);
-              return <span className="bf-meta-badge alt">{tempo.glyph}={tempo.value}</span>;
-            })()}
-            <span className="bf-meta-badge alt">{KIT_LABELS[pattern.defaultKit] ?? pattern.defaultKit}</span>
-            {region && (
-              <span className="bf-meta-badge alt" style={{ color: region.color }}>
-                {localizedRegion(region, lang).label}
-              </span>
-            )}
-            {pattern.poly && <span className="bf-poly-badge">poly</span>}
+          {/* Live multi-track visual step matrix */}
+          <div className="bf-mini-matrix" aria-label="Pattern track overview">
+            {voiceRows.map((row) => (
+              <div key={row.id} className="bf-mini-matrix-row">
+                <span className="bf-mini-matrix-label" title={row.label}>{row.label}</span>
+                <div className="bf-mini-matrix-cells">
+                  {row.steps.map((vel, i) => {
+                    const gi = row.isPoly
+                      ? i % GROUP_COLORS.length
+                      : groupIndexForStep(i, pattern.grouping);
+                    const color = GROUP_COLORS[gi % GROUP_COLORS.length];
+                    const isNow = isPlaying && !row.isPoly && i === previewStep;
+                    return (
+                      <span
+                        key={i}
+                        className={`bf-mini-cell ${vel === 2 ? 'accent' : vel === 1 ? 'ghost' : ''} ${isNow ? 'now' : ''}`}
+                        style={vel > 0 ? { background: color } : undefined}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
+        </div>
 
-          {pattern.tags.length > 0 && (
-            <div className="bf-detail-tags">
-              {pattern.tags.map((tag) => (
-                <span key={tag} className="bf-tag-chip">#{tag}</span>
-              ))}
-            </div>
-          )}
-
+        <div className="bf-detail-scroll">
           {pattern.mnemonics && pattern.mnemonics.length > 0 && (
             <section className="bf-detail-section">
               <h3 className="bf-detail-h">Spoken syllables</h3>
               <div className="bf-mnemonics is-detail" aria-label="Spoken rhythm syllables">
                 {pattern.mnemonics.map((syl, i) => {
-                  const isNow = previewing && i === previewStep;
+                  const isNow = isPlaying && i === previewStep;
                   const isRest = syl === '·' || syl === '-' || syl === '';
                   return (
                     <span
@@ -323,7 +358,7 @@ export function PatternDetail({
                             <button
                               type="button"
                               className={`bf-lineage-node ${isSelf ? 'is-current' : ''}`}
-                              onClick={() => { if (!isSelf) pickRelated(node.id); }}
+                              onClick={() => { if (!isSelf) onOpenPattern(node.id); }}
                               disabled={isSelf}
                               title={node.note}
                             >
@@ -340,14 +375,13 @@ export function PatternDetail({
             </section>
           )}
 
-          {pattern.sources && pattern.sources.length > 0 && (
+          {pattern.tags.length > 0 && (
             <section className="bf-detail-section">
-              <h3 className="bf-detail-h">{t('detail.sources_title')}</h3>
-              <ul className="bf-detail-sources">
-                {pattern.sources.map((src) => (
-                  <li key={src}>{src}</li>
+              <div className="bf-detail-tags">
+                {pattern.tags.map((tag) => (
+                  <span key={tag} className="bf-tag-chip">#{tag}</span>
                 ))}
-              </ul>
+              </div>
             </section>
           )}
 
@@ -356,23 +390,23 @@ export function PatternDetail({
             <RelatedRow
               label={t('detail.same_grouping', { grouping: pattern.grouping.join('+') })}
               items={related.grouping}
-              onPick={pickRelated}
+              onPick={onOpenPattern}
             />
             <RelatedRow
               label={t('detail.same_region', { region: region ? localizedRegion(region, lang).short : pattern.region })}
               items={related.region}
-              onPick={pickRelated}
+              onPick={onOpenPattern}
             />
             <RelatedRow
               label={t('detail.similar_groove')}
               items={related.groove}
-              onPick={pickRelated}
+              onPick={onOpenPattern}
             />
             {pattern.relatedIds && pattern.relatedIds.length > 0 && (
               <RelatedRow
                 label={t('detail.hand_curated')}
                 items={pattern.relatedIds.map(patternById).filter((p): p is Pattern => !!p)}
-                onPick={pickRelated}
+                onPick={onOpenPattern}
               />
             )}
           </section>
@@ -381,14 +415,14 @@ export function PatternDetail({
         <div className="bf-detail-actions">
           <button
             className="bf-chip on bf-detail-primary"
-            onClick={() => loadHere(pattern.id)}
+            onClick={() => onLoadInPractice(pattern.id)}
             type="button"
           >
             {t('detail.load_practice')} →
           </button>
           <button
             className="bf-chip ghost"
-            onClick={openStudioHere}
+            onClick={() => onOpenInStudio?.(pattern)}
             disabled={!onOpenInStudio}
             title={onOpenInStudio ? t('detail.studio_hint') : t('detail.studio_disabled')}
             type="button"
@@ -401,14 +435,11 @@ export function PatternDetail({
             type="button"
             title={t('detail.share_title')}
           >
-            {t('detail.share_link')}
+            {shareToast ?? t('detail.share_link')}
           </button>
         </div>
-      </div>
-      {shareToast && (
-        <div className="bf-studio-toast" role="status">{shareToast}</div>
-      )}
-    </div>
+      </aside>
+    </>
   );
 }
 

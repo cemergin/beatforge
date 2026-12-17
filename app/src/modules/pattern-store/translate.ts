@@ -78,8 +78,9 @@ export function buildUserPatternView(p: StudioPattern): UserPattern {
   return {
     id: p.id,
     name: p.name,
-    origin: 'You',
+    origin: 'My Pattern',
     tradition: 'user',
+    builtIn: false,
     genre: p.genre,
     timeSig: `${stepsPerBar}/${p.stepUnit}`,
     grouping: [...p.grouping],

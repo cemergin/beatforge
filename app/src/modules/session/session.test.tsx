@@ -126,6 +126,63 @@ describe('SessionProvider', () => {
     expect(engine.__calls.stop).toHaveBeenCalled();
   });
 
+  it('setPattern auto-detaches a builtIn library pattern into "New Pattern" while preserving origin for Revert', () => {
+    const engine = fakeEngine();
+    const cuban = fourFour({
+      id: 'son-clave-3-2',
+      name: 'Son Clave 3-2',
+      origin: 'Cuba',
+      region: 'cuba-afrocaribbean',
+      story: 'Cuban timeline',
+      builtIn: true,
+    });
+    const { result } = renderHook(() => useSession(), { wrapper: withProvider(engine, cuban) });
+
+    act(() => {
+      result.current.setPattern((prev) => ({ ...prev, tracks: { ...prev.tracks, SN: [0, 0, 2, 0] } }));
+    });
+
+    expect(result.current.dirty).toBe(true);
+    expect(result.current.origin).toBe(cuban);
+    expect(result.current.pattern.builtIn).toBe(false);
+    expect(result.current.pattern.name).toBe('New Pattern');
+    expect(result.current.pattern.origin).toBe('Custom');
+    expect(result.current.pattern.region).toBe('electronic-western');
+    expect(result.current.pattern.story).toBeUndefined();
+
+    // Subsequent edits keep any user-chosen name instead of resetting again
+    act(() => {
+      result.current.setPattern((prev) => ({ ...prev, name: 'My Groove' }));
+    });
+    act(() => {
+      result.current.setPattern((prev) => ({ ...prev, tracks: { ...prev.tracks, HH: [1, 1, 1, 1] } }));
+    });
+    expect(result.current.pattern.name).toBe('My Groove');
+  });
+
+  it('commitSavedPattern clears dirty and updates origin without touching bpm or kit', () => {
+    const engine = fakeEngine();
+    const cuban = fourFour({ id: 'son-clave-3-2', name: 'Son Clave 3-2', builtIn: true });
+    const { result } = renderHook(() => useSession(), { wrapper: withProvider(engine, cuban) });
+
+    act(() => {
+      result.current.setBpm(132);
+      result.current.setKit('909');
+      result.current.setPattern((prev) => ({ ...prev, name: 'Saved Beat' }));
+    });
+    expect(result.current.dirty).toBe(true);
+
+    const saved = { ...result.current.pattern, id: 'saved-beat', origin: 'My Pattern', user: true as const };
+    act(() => {
+      result.current.commitSavedPattern(saved);
+    });
+    expect(result.current.dirty).toBe(false);
+    expect(result.current.pattern).toBe(saved);
+    expect(result.current.origin).toBe(saved);
+    expect(result.current.bpm).toBe(132);
+    expect(result.current.kit).toBe('909');
+  });
+
   it('useSession() outside a provider throws a clear error', () => {
     // Suppress React's expected error log noise.
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});

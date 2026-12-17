@@ -7,7 +7,17 @@ import { SoundEngine, type SoundSequence, type SoundStep } from '../../audio/run
 import { exportStudioWavLoop } from '../../audio/exportWav';
 import { useSession } from '../../modules/session';
 import { useT } from '../../i18n';
-import { ALL_KITS, ALL_VOICES, KIT_GROUPS, KIT_LABELS, type KitId } from '../../patterns/types';
+import {
+  ALL_KITS,
+  ALL_VOICES,
+  KIT_GROUPS,
+  KIT_LABELS,
+  isBuiltInPattern,
+  isSavedUserPattern,
+  patternSourceKind,
+  type KitId,
+} from '../../patterns/types';
+import { PATTERNS } from '../../patterns/seed';
 import { createFresh808Pattern, rescaleSteps } from '../../patterns/freshPattern';
 import { buildKitMachine } from '../../audio/runtime/kit-presets';
 import { defaultChannelEffects } from '../../patterns/types-sound';
@@ -30,6 +40,7 @@ import {
   loadStudioPattern,
   listStudioPatterns,
   deleteStudioPattern,
+  buildUserPatternView,
   defaultMetadata,
   nextPatternName,
 } from '../../modules/pattern-store';
@@ -70,11 +81,13 @@ interface SoundProps {
    *  subsequent navigation back doesn't re-load. */
   initialSoundPatternId?: string | null;
   onConsumedInitial?: () => void;
+  /** Notify App to refresh user-pattern cache after a save or delete. */
+  onSavedPatternsChanged?: () => void;
   /** Return directly to Practice while keeping playback & sounds live. */
   onOpenPractice?: () => void;
 }
 
-export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpenPractice }: SoundProps) {
+export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onSavedPatternsChanged, onOpenPractice }: SoundProps) {
   const t = useT();
   // App.tsx owns engine lifecycle; Sound is a viewer/editor of the
   // shared engine state. Disposal happens at App unmount.
@@ -139,6 +152,33 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
   const [grouping, setGrouping] = useState<number[]>(() => session.pattern.grouping.slice());
   const stepsPerBar = sumGroup(grouping);
 
+  // Pattern persistence — name + last-saved id (`null` until first save).
+  // savedId is preserved across edits so a re-Save updates in place
+  // rather than creating a duplicate. Declared before the session-sync
+  // effects so React 19's compiler sees every setter declared in order.
+  const [name, setName] = useState(() => session.pattern.name || 'New Pattern');
+  const [savedId, setSavedId] = useState<string | null>(
+    () => (isSavedUserPattern(session.pattern) ? session.pattern.id : null),
+  );
+  const [savedList, setSavedList] = useState<StudioPatternListItem[]>([]);
+  const [toast, setToast] = useState<string | null>(null);
+  const [exportingWav, setExportingWav] = useState(false);
+  const [studioTray, setStudioTray] = useState<'presets' | 'mix' | 'info' | null>(null);
+  const toggleTray = useCallback((tab: 'presets' | 'mix' | 'info') => {
+    setStudioTray((cur) => (cur === tab ? null : tab));
+  }, []);
+  // Pattern-shape metadata that ships with each save into IDB so the
+  // pattern shows up in Library alongside seeds. Defaults are
+  // intentionally generic; the user can refine via the metadata
+  // disclosure under the pattern name. defaultKit defaults to '808'
+  // for fresh patterns; a load fills it from the saved record.
+  const [defaultKit, setDefaultKitState] = useState<KitId>('808');
+  const [patternRegion, setPatternRegion] = useState<RegionId>('electronic-western');
+  const [patternGenre, setPatternGenre] = useState<Genre>('popular');
+  const [patternTags, setPatternTags] = useState<string[]>(['user-saved']);
+  const [patternStory, setPatternStory] = useState<string>('');
+  const [swingable, setSwingable] = useState<boolean>(false);
+
   // Hydrate Sound's local state from session.pattern whenever the
   // session swaps pattern (Library load, Practice handoff). The
   // session.pattern reference also changes on cell edits made in
@@ -152,7 +192,20 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
   }>({ sequence, grouping, stepUnit: meter.stepUnit });
   useEffect(() => {
     if (lastSessionPatternRef.current === session.pattern) return;
+    const prevPat = lastSessionPatternRef.current;
     lastSessionPatternRef.current = session.pattern;
+    // Always keep Studio's name + savedId in lockstep with session.pattern
+    // (covers Library → Studio handoffs, auto-detach to "New Pattern" on
+    // edit, and Practice ↔ Studio tab switches).
+    setName(session.pattern.name || 'New Pattern');
+    setSavedId(isSavedUserPattern(session.pattern) ? session.pattern.id : null);
+    if (prevPat.builtIn && !session.pattern.builtIn) {
+      const md = defaultMetadata();
+      setPatternRegion(md.region);
+      setPatternGenre(md.genre);
+      setPatternTags(['custom']);
+      setPatternStory('');
+    }
     if (ignoreNextSessionRef.current) {
       ignoreNextSessionRef.current = false;
       return;
@@ -208,32 +261,6 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
     setViewModeState(v);
     writeStorage('bf_view', v);
   }, []);
-
-  // Pattern persistence — name + last-saved id (`null` until first save).
-  // savedId is preserved across edits so a re-Save updates in place
-  // rather than creating a duplicate. Default name is "Pattern #N"
-  // where N is the next-available ordinal across savedList — gets
-  // re-derived after savedList loads + on every onNewBlank.
-  const [name, setName] = useState(() => session.pattern.name || 'Pattern #1');
-  const [savedId, setSavedId] = useState<string | null>(null);
-  const [savedList, setSavedList] = useState<StudioPatternListItem[]>([]);
-  const [toast, setToast] = useState<string | null>(null);
-  const [exportingWav, setExportingWav] = useState(false);
-  const [studioTray, setStudioTray] = useState<'presets' | 'mix' | 'info' | null>(null);
-  const toggleTray = useCallback((tab: 'presets' | 'mix' | 'info') => {
-    setStudioTray((cur) => (cur === tab ? null : tab));
-  }, []);
-  // Pattern-shape metadata that ships with each save into IDB so the
-  // pattern shows up in Library alongside seeds. Defaults are
-  // intentionally generic; the user can refine via the metadata
-  // disclosure under the pattern name. defaultKit defaults to '808'
-  // for fresh patterns; a load fills it from the saved record.
-  const [defaultKit, setDefaultKitState] = useState<KitId>('808');
-  const [patternRegion, setPatternRegion] = useState<RegionId>('electronic-western');
-  const [patternGenre, setPatternGenre] = useState<Genre>('popular');
-  const [patternTags, setPatternTags] = useState<string[]>(['user-saved']);
-  const [patternStory, setPatternStory] = useState<string>('');
-  const [swingable, setSwingable] = useState<boolean>(false);
 
   // Kit persistence — separate from pattern; "kit" = the channel
   // palette only (machine configs + per-channel mixer + colour FX).
@@ -520,7 +547,11 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
   const onSave = useCallback(async () => {
     const trimmed = name.trim() || nextPatternName(savedList.map((p) => p.name));
     const now = Date.now();
-    const id = savedId ?? kebabId(trimmed);
+    let id = savedId ?? kebabId(trimmed);
+    // Never collide with a built-in Library pattern ID.
+    if (!savedId && PATTERNS.some((p) => p.id === id)) {
+      id = `${id}-${now.toString(36).slice(-4)}`;
+    }
     const existing = savedId ? savedList.find((p) => p.id === savedId) : undefined;
     const studio: StudioPattern = {
       id,
@@ -548,6 +579,10 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
     };
     try {
       await saveStudioPattern(studio);
+      const savedView = buildUserPatternView(studio);
+      ignoreNextSessionRef.current = true;
+      session.commitSavedPattern(savedView);
+      onSavedPatternsChanged?.();
       setSavedId(id);
       setName(trimmed);
       setToast(savedId ? 'Updated' : 'Saved');
@@ -561,7 +596,7 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
     reverbWet, reverbSize, reverbDecay,
     delayWet, delayTime, delayFeedback,
     defaultKit, patternRegion, patternGenre, patternTags, patternStory, swingable,
-    refreshSavedList,
+    session, onSavedPatternsChanged, refreshSavedList,
   ]);
 
   const applyStudioPattern = useCallback((s: StudioPattern) => {
@@ -570,30 +605,41 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
       setIsPlaying(false);
       setCurrentStep(-1);
     }
-    setName(s.name);
-    setSavedId(s.id);
-    setBpm(s.bpm);
-    // Reconstruct meter from the saved grouping + stepUnit. If it
-    // matches a built-in preset, use that (so the meter chips show
-    // the right one as active); otherwise synthesize an ad-hoc preset.
     const matchedPreset = SOUND_METERS.find(
       (m) =>
         m.stepUnit === s.stepUnit &&
         m.grouping.length === s.grouping.length &&
         m.grouping.every((v, i) => v === s.grouping[i]),
     );
-    setMeter(matchedPreset ?? {
+    const nextMeter: MeterPreset = matchedPreset ?? {
       label: `${sumGroup(s.grouping) * (s.stepUnit / 4)}/${s.stepUnit}`,
       grouping: [...s.grouping],
       stepUnit: s.stepUnit,
-    });
-    setGrouping([...s.grouping]);
-    setChannels(s.channels.map((c) => ({
+    };
+    const nextGrouping = [...s.grouping];
+    const nextSeq: SoundSequence = s.sequence.map((row) =>
+      row.map((v) => (v === 2 ? 2 : v === 1 ? 1 : 0) as SoundStep),
+    );
+    const nextChannels = s.channels.map((c) => ({
       label: c.label,
       machine: { ...c.machine },
       effects: { ...c.effects, colorFx: { ...c.effects.colorFx } },
-    })));
-    setSequence(s.sequence.map((row) => row.map((v) => (v === 2 ? 2 : v === 1 ? 1 : 0) as SoundStep)));
+    }));
+    const userView = buildUserPatternView(s);
+    lastPushedRef.current = {
+      sequence: nextSeq,
+      grouping: nextGrouping,
+      stepUnit: nextMeter.stepUnit,
+    };
+    ignoreNextSessionRef.current = true;
+    session.loadPattern(userView);
+    session.setChannels(nextChannels);
+    setBpm(s.bpm);
+    setName(s.name);
+    setSavedId(s.id);
+    setMeter(nextMeter);
+    setGrouping(nextGrouping);
+    setSequence(nextSeq);
     setCountInBars(s.countInBars);
     setSwing(s.swing);
     setStrongAmp(s.strongAmp);
@@ -613,7 +659,7 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
     setToast(`Loaded ${s.name}`);
     // setBpm + many setters close over engine/session; safe to omit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engine, isPlaying]);
+  }, [engine, isPlaying, session]);
 
   const loadSavedPattern = useCallback(async (p: StudioPatternListItem) => {
     const studio = await loadStudioPattern(p.id);
@@ -641,12 +687,13 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
     try {
       await deleteStudioPattern(id);
       if (savedId === id) setSavedId(null);
+      onSavedPatternsChanged?.();
       await refreshSavedList();
       setToast('Deleted');
     } catch {
       setToast('Delete failed');
     }
-  }, [savedId, refreshSavedList]);
+  }, [savedId, onSavedPatternsChanged, refreshSavedList]);
 
   // ── Kit save/load/delete ─────────────────────────────────────────
   // Kits are channels-only (palette). Loading a kit replaces the
@@ -987,14 +1034,50 @@ export function Sound({ engine, initialSoundPatternId, onConsumedInitial, onOpen
           </div>
 
           <div className="bf-studio-bar-right">
+            {(() => {
+              const kind = patternSourceKind(session.pattern);
+              return (
+                <span
+                  className={`bf-source-flag ${kind}`}
+                  title={
+                    kind === 'library'
+                      ? `Curated Library rhythm (${session.pattern.origin})`
+                      : kind === 'saved'
+                        ? 'Your saved pattern'
+                        : 'Unsaved custom pattern'
+                  }
+                >
+                  {kind === 'library' ? 'Library' : kind === 'saved' ? 'My Pattern' : 'New'}
+                </span>
+              );
+            })()}
             <input
               className="bf-sound-name bf-studio-quick-name"
               type="text"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                const nextName = e.target.value;
+                setName(nextName);
+                ignoreNextSessionRef.current = true;
+                session.setPattern((prev) => ({ ...prev, name: nextName }));
+              }}
               placeholder="Pattern name"
               aria-label="Pattern name"
             />
+            {session.dirty && (
+              <button
+                type="button"
+                className="bf-sound-saveBtn"
+                onClick={() => session.loadPattern(session.origin)}
+                title={
+                  isBuiltInPattern(session.origin)
+                    ? `Restore original Library rhythm "${session.origin.name}"`
+                    : `Revert to "${session.origin.name}"`
+                }
+              >
+                ↺
+              </button>
+            )}
             <button
               type="button"
               className="bf-sound-saveBtn"

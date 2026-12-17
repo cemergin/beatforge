@@ -13,6 +13,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ALL_VOICES, trackMeta, type KitId, type Pattern } from '../../patterns/types';
+import { detachFromLibrary } from '../../patterns/freshPattern';
 import type { Channel } from '../../patterns/types-sound';
 import { defaultChannelEffects } from '../../patterns/types-sound';
 import type { SoundEngine } from '../../audio/runtime/sound-engine';
@@ -203,8 +204,21 @@ export function SessionProvider({ engine, initialPattern, initialKit, children }
     engine.applyChannelEffects?.(idx, updated.effects);
   }, [engine]);
 
+  const commitSavedPattern = useCallback((saved: Pattern) => {
+    patternRef.current = saved;
+    setPatternState(saved);
+    setOriginState(saved);
+  }, []);
+
   const setPattern = useCallback((updater: (prev: Pattern) => Pattern) => {
-    const next = updater(patternRef.current);
+    const prev = patternRef.current;
+    const rawNext = updater(prev);
+    if (rawNext === prev) return;
+    // Editing a built-in Library rhythm immediately detaches it into a
+    // fresh custom "New Pattern" so cultural origin/region/story never
+    // stick around on the user's modified beat. `origin` stays intact so
+    // Revert can still restore the pristine Library pattern.
+    const next = prev.builtIn ? detachFromLibrary(prev, rawNext) : rawNext;
     patternRef.current = next;
     setPatternState(next);
     // Preserve custom channel machines & effects on sticky pattern edits!
@@ -276,14 +290,14 @@ export function SessionProvider({ engine, initialPattern, initialKit, children }
   const session: Session = useMemo(() => ({
     pattern, origin, dirty, kit, channels, bpm, swing, strong, weak, masterMix,
     mutedChannels, soloChannel, playing,
-    loadPattern, setKit, setChannels, setChannel,
+    loadPattern, commitSavedPattern, setKit, setChannels, setChannel,
     setPattern, setBpm, setSwing, setStrong, setWeak, setMasterMix,
     toggleMute, toggleSolo, clearMuteSolo,
     start, stop,
   }), [
     pattern, origin, dirty, kit, channels, bpm, swing, strong, weak, masterMix,
     mutedChannels, soloChannel, playing,
-    loadPattern, setKit, setChannels, setChannel,
+    loadPattern, commitSavedPattern, setKit, setChannels, setChannel,
     setPattern, setBpm, setSwing, setStrong, setWeak, setMasterMix,
     toggleMute, toggleSolo, clearMuteSolo, start, stop,
   ]);

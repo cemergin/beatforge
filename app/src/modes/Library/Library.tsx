@@ -1,9 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Fuse from 'fuse.js';
 import type { SoundEngine } from '../../audio/runtime/sound-engine';
-import { KIT_LABELS, type Difficulty, type Genre, type KitId, type Pattern, type RegionId } from '../../patterns/types';
+import {
+  KIT_GROUPS,
+  KIT_LABELS,
+  isSavedUserPattern,
+  type Difficulty,
+  type Genre,
+  type KitId,
+  type Pattern,
+  type RegionId,
+} from '../../patterns/types';
 import { PATTERNS, patternById } from '../../patterns/seed';
 import { naturalTempo } from '../../audio/tempo';
+import { BeatDots } from '../../components/BeatDots';
 import { listUserPatterns } from '../../lib/db';
 import { getHighlights, getRecent, toggleHighlight } from '../../lib/storage';
 import { useT, useLang } from '../../i18n';
@@ -81,6 +91,14 @@ export function Library({ engine, onLoadInPractice, onOpenInStudio }: Props) {
   const [detailId, setDetailId] = useState<string | null>(() => readDetailParam());
   const [activePath, setActivePath] = useState<StarterPath | null>(null);
   const [regionPreview, setRegionPreview] = useState<RegionId | null>(null);
+  // Shared Library audition state — powers inline card play buttons,
+  // docked Inspector, and the persistent Bottom Audition Dock so you can
+  // preview 20 rhythms seamlessly without opening/closing popups.
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [previewPlaying, setPreviewPlaying] = useState(false);
+  const [previewScale, setPreviewScale] = useState<0.5 | 0.75 | 1>(1);
+  const [kitOverride, setKitOverride] = useState<KitId | null>(null);
+  const [previewStep, setPreviewStep] = useState(-1);
 
   const [highlights, setHighlights] = useState<string[]>(() => getHighlights());
   const recent = useMemo<string[]>(() => getRecent(), []);
@@ -152,6 +170,18 @@ export function Library({ engine, onLoadInPractice, onOpenInStudio }: Props) {
   useEffect(() => {
     return () => { engine.stop(); };
   }, [engine]);
+
+  // Animate BeatDots & track matrix only while preview is playing.
+  useEffect(() => {
+    if (!previewPlaying) return;
+    let raf = 0;
+    const tick = () => {
+      setPreviewStep(engine.audibleStep());
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [engine, previewPlaying]);
 
   // Keyboard — `/` focuses search
   useEffect(() => {
@@ -296,21 +326,133 @@ export function Library({ engine, onLoadInPractice, onOpenInStudio }: Props) {
     setHighlights(toggleHighlight(id));
   }, []);
 
-  // Stabilized click handler — passing this to PatternCard (memoized)
-  // means typing in search no longer re-renders all 36 cards. Was a
-  // perf cliff on web devices: each keystroke rebuilt the inline
-  // arrow function, breaking shallow-equal prop check.
-  const openDetail = useCallback((id: string) => setDetailId(id), []);
+  const findPattern = useCallback((id: string | null): Pattern | null => {
+    if (!id) return null;
+    return allPatterns.find((p) => p.id === id) ?? patternById(id) ?? null;
+  }, [allPatterns]);
 
-  // Look up the detail pattern from the combined corpus rather than
-  // patternById — user patterns live in Library's own state and may
-  // not yet be in App.tsx's userCache when this modal opens.
-  const detailPattern = detailId
-    ? (allPatterns.find((p) => p.id === detailId) ?? patternById(detailId) ?? null)
-    : null;
+  const stopAudition = useCallback(() => {
+    engine.stop();
+    setPreviewPlaying(false);
+    setPreviewStep(-1);
+  }, [engine]);
+
+  const startAudition = useCallback(async (p: Pattern, opts?: { scale?: 0.5 | 0.75 | 1; kit?: KitId | null }) => {
+    const scale = opts?.scale ?? previewScale;
+    const kit = (opts?.kit !== undefined ? opts.kit : kitOverride) ?? p.defaultKit;
+    const tempo = naturalTempo(p.bpm.default, p.stepUnit, p.timeSig);
+    await engine.ensureCtx();
+    engine.stop();
+    engine.setKit(kit);
+    engine.loadPattern(p);
+    engine.setNaturalBpm(Math.max(30, Math.round(tempo.value * scale)), tempo.denom);
+    engine.setSwing(p.swingable && p.swingDefault ? p.swingDefault : 0.5);
+    engine.start(0);
+    setPreviewId(p.id);
+    setPreviewPlaying(true);
+  }, [engine, previewScale, kitOverride]);
+
+  const toggleAudition = useCallback((p: Pattern) => {
+    if (previewPlaying && previewId === p.id) {
+      stopAudition();
+    } else {
+      void startAudition(p);
+    }
+  }, [previewPlaying, previewId, stopAudition, startAudition]);
+
+  const handleScaleChange = useCallback((nextScale: 0.5 | 0.75 | 1) => {
+    setPreviewScale(nextScale);
+    if (previewPlaying && previewId) {
+      const p = findPattern(previewId);
+      if (p) {
+        const tempo = naturalTempo(p.bpm.default, p.stepUnit, p.timeSig);
+        engine.setNaturalBpm(Math.max(30, Math.round(tempo.value * nextScale)), tempo.denom);
+      }
+    }
+  }, [engine, previewPlaying, previewId, findPattern]);
+
+  const handleKitChange = useCallback((next: KitId | 'auto') => {
+    const nextOverride = next === 'auto' ? null : next;
+    setKitOverride(nextOverride);
+    if (previewPlaying && previewId) {
+      const p = findPattern(previewId);
+      if (p) engine.setKit(nextOverride ?? p.defaultKit);
+    }
+  }, [engine, previewPlaying, previewId, findPattern]);
+
+  // Stabilized click handler — opens docked Inspector and, if already
+  // auditioning another rhythm, seamlessly switches audio to the clicked card.
+  const openDetail = useCallback((id: string) => {
+    setDetailId(id);
+    if (previewPlaying && previewId !== id) {
+      const p = findPattern(id);
+      if (p) void startAudition(p);
+    }
+  }, [previewPlaying, previewId, findPattern, startAudition]);
+
+  const detailPattern = findPattern(detailId);
+  const previewPattern = findPattern(previewId);
+  const activeNavId = detailId ?? previewId;
+  const navIndex = useMemo(
+    () => (activeNavId ? filtered.findIndex((p) => p.id === activeNavId) : -1),
+    [filtered, activeNavId],
+  );
+
+  const stepFiltered = useCallback((delta: -1 | 1) => {
+    if (filtered.length === 0) return;
+    const cur = navIndex >= 0 ? navIndex : 0;
+    const nextIdx = (cur + delta + filtered.length) % filtered.length;
+    const nextPat = filtered[nextIdx];
+    if (!nextPat) return;
+    if (detailId) setDetailId(nextPat.id);
+    setPreviewId(nextPat.id);
+    if (previewPlaying) void startAudition(nextPat);
+  }, [filtered, navIndex, detailId, previewPlaying, startAudition]);
+
+  // Spacebar toggles preview on the active rhythm (dock or inspector).
+  useEffect(() => {
+    const onSpace = (e: KeyboardEvent) => {
+      if (e.code !== 'Space') return;
+      const el = e.target as HTMLElement | null;
+      if (
+        el
+        && (
+          el.tagName === 'INPUT'
+          || el.tagName === 'TEXTAREA'
+          || el.tagName === 'SELECT'
+          || el.tagName === 'BUTTON'
+          || el.tagName === 'A'
+          || el.isContentEditable
+        )
+      ) return;
+      const target = previewPattern ?? detailPattern;
+      if (!target) return;
+      e.preventDefault();
+      toggleAudition(target);
+    };
+    window.addEventListener('keydown', onSpace);
+    return () => window.removeEventListener('keydown', onSpace);
+  }, [previewPattern, detailPattern, toggleAudition]);
+
+  const loadInPracticeClean = useCallback((id: string) => {
+    stopAudition();
+    setDetailId(null);
+    onLoadInPractice(id);
+  }, [stopAudition, onLoadInPractice]);
+
+  const openInStudioClean = useMemo(() => {
+    if (!onOpenInStudio) return undefined;
+    return (p: Pattern) => {
+      stopAudition();
+      setDetailId(null);
+      onOpenInStudio(p);
+    };
+  }, [stopAudition, onOpenInStudio]);
+
+  const dockPattern = previewPattern;
 
   return (
-    <main className="bf-lib-page">
+    <main className={`bf-lib-page ${dockPattern ? 'has-dock' : ''}`}>
       <header className="bf-lib-hero">
         <div>
           <h1 className="bf-lib-title">{t('library.title')}</h1>
@@ -363,7 +505,7 @@ export function Library({ engine, onLoadInPractice, onOpenInStudio }: Props) {
             <div className="bf-strip-label">{t('library.highlights')}</div>
             <div className="bf-strip-chips">
               {highlights.map((id) => {
-                const p = patternById(id);
+                const p = findPattern(id);
                 if (!p) return null;
                 return (
                   <button
@@ -388,7 +530,7 @@ export function Library({ engine, onLoadInPractice, onOpenInStudio }: Props) {
             <div className="bf-strip-label">{t('library.recent')}</div>
             <div className="bf-strip-chips">
               {recent.slice(0, 10).map((id) => {
-                const p = patternById(id);
+                const p = findPattern(id);
                 if (!p) return null;
                 return (
                   <button
@@ -406,6 +548,8 @@ export function Library({ engine, onLoadInPractice, onOpenInStudio }: Props) {
         </section>
       )}
 
+      <div className={`bf-lib-workspace ${detailPattern ? 'has-inspector' : ''}`}>
+        <div className="bf-lib-main-col">
       {discoveryTab === 'atlas' && (
         <section className="bf-lib-zone">
           <div className="bf-zone-head">
@@ -472,6 +616,15 @@ export function Library({ engine, onLoadInPractice, onOpenInStudio }: Props) {
             </div>
 
             <div className="bf-lib-quick-row">
+              {userPatterns.length > 0 && (
+                <button
+                  type="button"
+                  className={`bf-chip sm ${filters.source === 'local' ? 'on' : 'ghost'}`}
+                  onClick={() => setFilters((f) => ({ ...f, source: f.source === 'local' ? 'all' : 'local' }))}
+                >
+                  My Patterns ({userPatterns.length})
+                </button>
+              )}
               <button
                 type="button"
                 className={`bf-chip sm ${filters.oddOnly ? 'on' : 'ghost'}`}
@@ -537,6 +690,15 @@ export function Library({ engine, onLoadInPractice, onOpenInStudio }: Props) {
 
             {activeFilterCount > 0 && !filtersOpen && (
               <div className="bf-lib-active-pills" aria-label="Active filters">
+                {filters.source !== 'all' && (
+                  <button
+                    type="button"
+                    className="bf-active-pill"
+                    onClick={() => setFilters((f) => ({ ...f, source: 'all' }))}
+                  >
+                    {filters.source === 'local' ? 'My Patterns' : 'Library only'} ×
+                  </button>
+                )}
                 {filters.kits.map((k) => (
                   <button
                     key={`kit-${k}`}
@@ -643,10 +805,14 @@ export function Library({ engine, onLoadInPractice, onOpenInStudio }: Props) {
                     <PatternCard
                       pattern={p}
                       starred={highlights.includes(p.id)}
+                      isSelected={detailId === p.id}
+                      isPlaying={previewPlaying && previewId === p.id}
+                      currentStep={previewPlaying && previewId === p.id ? previewStep : -1}
                       onClick={openDetail}
+                      onTogglePlay={toggleAudition}
                       onToggleStar={onToggleStar}
-                      onPractice={onLoadInPractice}
-                      onStudio={onOpenInStudio}
+                      onPractice={loadInPracticeClean}
+                      onStudio={openInStudioClean}
                     />
                   </div>
                 ))}
@@ -737,10 +903,14 @@ export function Library({ engine, onLoadInPractice, onOpenInStudio }: Props) {
                             key={p.id}
                             pattern={p}
                             starred={highlights.includes(p.id)}
+                            isSelected={detailId === p.id}
+                            isPlaying={previewPlaying && previewId === p.id}
+                            currentStep={previewPlaying && previewId === p.id ? previewStep : -1}
                             onClick={openDetail}
+                            onTogglePlay={toggleAudition}
                             onToggleStar={onToggleStar}
-                            onPractice={onLoadInPractice}
-                            onStudio={onOpenInStudio}
+                            onPractice={loadInPracticeClean}
+                            onStudio={openInStudioClean}
                           />
                         ))}
                       </div>
@@ -780,21 +950,151 @@ export function Library({ engine, onLoadInPractice, onOpenInStudio }: Props) {
 
         </>
       )}
+        </div>
 
       {detailPattern && (
         <PatternDetail
           key={detailPattern.id}
           pattern={detailPattern}
-          engine={engine}
-          onClose={() => { engine.stop(); setDetailId(null); }}
-          onOpenPattern={(id) => { engine.stop(); setDetailId(id); }}
-          onLoadInPractice={(id) => { engine.stop(); setDetailId(null); onLoadInPractice(id); }}
-          onOpenInStudio={onOpenInStudio ? (p) => {
-            engine.stop();
-            setDetailId(null);
-            onOpenInStudio(p);
-          } : undefined}
+          starred={highlights.includes(detailPattern.id)}
+          onToggleStar={onToggleStar}
+          isPlaying={previewPlaying && previewId === detailPattern.id}
+          previewStep={previewPlaying && previewId === detailPattern.id ? previewStep : -1}
+          previewScale={previewScale}
+          previewKit={kitOverride ?? detailPattern.defaultKit}
+          kitLocked={kitOverride !== null}
+          onTogglePlay={toggleAudition}
+          onChangeScale={handleScaleChange}
+          onChangeKit={handleKitChange}
+          onPrev={filtered.length > 1 ? () => stepFiltered(-1) : undefined}
+          onNext={filtered.length > 1 ? () => stepFiltered(1) : undefined}
+          navIndex={navIndex}
+          navTotal={filtered.length}
+          onClose={() => setDetailId(null)}
+          onOpenPattern={openDetail}
+          onLoadInPractice={loadInPracticeClean}
+          onOpenInStudio={openInStudioClean}
         />
+      )}
+      </div>
+
+      {/* Persistent Bottom Audition Dock — stays accessible while scrolling
+          and stepping through rhythms without any modal popup. */}
+      {dockPattern && (
+        <div className="bf-audition-dock" role="region" aria-label="Rhythm audition player">
+          <div className="bf-dock-transport">
+            <button
+              type="button"
+              className="bf-dock-step"
+              onClick={() => stepFiltered(-1)}
+              disabled={filtered.length < 2}
+              title="Previous rhythm (←)"
+              aria-label="Previous rhythm"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              className={`bf-dock-play ${previewPlaying ? 'on' : ''}`}
+              onClick={() => toggleAudition(dockPattern)}
+              title={previewPlaying ? 'Stop preview (Space)' : 'Play preview (Space)'}
+              aria-label={previewPlaying ? 'Stop preview' : 'Play preview'}
+            >
+              {previewPlaying ? '■' : '▶'}
+            </button>
+            <button
+              type="button"
+              className="bf-dock-step"
+              onClick={() => stepFiltered(1)}
+              disabled={filtered.length < 2}
+              title="Next rhythm (→)"
+              aria-label="Next rhythm"
+            >
+              ›
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className="bf-dock-info"
+            onClick={() => setDetailId(dockPattern.id)}
+            title="Open full details in side inspector"
+          >
+            <span className="bf-dock-name">{dockPattern.name}</span>
+            <span className="bf-dock-sub">
+              {dockPattern.timeSig} · {dockPattern.grouping.join('+')} · {isSavedUserPattern(dockPattern) ? 'My Pattern' : dockPattern.origin}
+            </span>
+          </button>
+
+          <div className="bf-dock-dots">
+            <BeatDots
+              grouping={dockPattern.grouping}
+              currentStep={previewPlaying ? previewStep : -1}
+              size={10}
+            />
+          </div>
+
+          <div className="bf-dock-controls">
+            <div className="bf-detail-speed" role="group" aria-label="Preview speed">
+              {([0.5, 0.75, 1] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  className={`bf-bpm-scale-chip ${previewScale === s ? 'on' : ''}`}
+                  onClick={() => handleScaleChange(s)}
+                >
+                  {Math.round(s * 100)}%
+                </button>
+              ))}
+            </div>
+            <select
+              className="bf-detail-kit-select"
+              value={kitOverride ?? 'auto'}
+              onChange={(e) => handleKitChange(e.target.value as KitId | 'auto')}
+              aria-label="Audition kit"
+              title="Auto uses each rhythm's native kit; choose a kit to lock it across previews"
+            >
+              <option value="auto">Auto ({KIT_LABELS[dockPattern.defaultKit] ?? dockPattern.defaultKit})</option>
+              {KIT_GROUPS.map((g) => (
+                <optgroup key={g.label} label={g.label}>
+                  {g.kits.map((k) => (
+                    <option key={k} value={k}>
+                      {KIT_LABELS[k]}{k === dockPattern.defaultKit ? ' ★' : ''}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </div>
+
+          <div className="bf-dock-actions">
+            <button
+              type="button"
+              className="bf-tile-act primary"
+              onClick={() => loadInPracticeClean(dockPattern.id)}
+            >
+              Practice →
+            </button>
+            {openInStudioClean && (
+              <button
+                type="button"
+                className="bf-tile-act"
+                onClick={() => openInStudioClean(dockPattern)}
+              >
+                Studio →
+              </button>
+            )}
+            <button
+              type="button"
+              className="bf-dock-close"
+              onClick={() => { stopAudition(); setPreviewId(null); }}
+              title="Dismiss audition bar"
+              aria-label="Dismiss audition bar"
+            >
+              ×
+            </button>
+          </div>
+        </div>
       )}
     </main>
   );

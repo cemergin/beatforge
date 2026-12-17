@@ -17,6 +17,7 @@ export function createFresh808Pattern(name = 'New Pattern'): Pattern {
     name,
     origin: 'Custom',
     tradition: 'user',
+    builtIn: false,
     genre: 'popular',
     timeSig: '4/4',
     grouping: [1, 1, 1, 1],
@@ -35,6 +36,34 @@ export function createFresh808Pattern(name = 'New Pattern'): Pattern {
     tags: ['custom', '808'],
     swingable: true,
     swingDefault: 0.5,
+  };
+}
+
+/** Detach an edited built-in Library pattern into a fresh custom pattern.
+ *  Clears cultural provenance (origin, region, country, story, sources,
+ *  instruments, mnemonics, relatedIds) and renames to "New Pattern" unless
+ *  the user's edit explicitly supplied a custom name. */
+export function detachFromLibrary(prev: Pattern, next: Pattern): Pattern {
+  if (!prev.builtIn) return next;
+  const userRenamed = next.name !== prev.name;
+  const nextName = userRenamed ? next.name : 'New Pattern';
+  const sameSteps = next.steps === prev.steps;
+  return {
+    ...next,
+    id: `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    name: nextName,
+    builtIn: false,
+    origin: 'Custom',
+    tradition: 'user',
+    region: 'electronic-western',
+    country: undefined,
+    story: undefined,
+    sources: undefined,
+    instruments: undefined,
+    relatedIds: undefined,
+    mnemonics: undefined,
+    grooveOffsets: sameSteps ? next.grooveOffsets : undefined,
+    tags: ['custom'],
   };
 }
 

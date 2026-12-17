@@ -54,7 +54,7 @@ function loadRegion(slug: string, raw: unknown): Pattern[] {
   if (!Array.isArray(raw)) {
     throw new Error(`[seed/${slug}] expected a JSON array, got ${typeof raw}`);
   }
-  return raw as Pattern[];
+  return (raw as Pattern[]).map((p) => ({ ...p, builtIn: true }));
 }
 
 // Resolve known regions first (in REGION_ORDER), then any stragglers in

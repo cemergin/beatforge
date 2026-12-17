@@ -46,6 +46,10 @@ describe('patternById', () => {
     const uniq = new Set(ids);
     expect(uniq.size).toBe(ids.length);
   });
+
+  it('stamps every built-in library pattern with builtIn: true', () => {
+    expect(PATTERNS.every((p) => p.builtIn === true)).toBe(true);
+  });
 });
 
 describe('registerPatternSource', () => {

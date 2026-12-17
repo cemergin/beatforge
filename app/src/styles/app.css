@@ -5190,6 +5190,413 @@ input[type="range"]:disabled {
   background: var(--bg);
 }
 
+/* ── Library Split-Pane Inspector, Inline Card Play & Bottom Audition Dock ── */
+.bf-lib-page.has-dock {
+  padding-bottom: 92px;
+}
+.bf-lib-workspace {
+  display: block;
+}
+.bf-lib-main-col {
+  min-width: 0;
+}
+.bf-lib-tile.is-selected {
+  border-color: var(--fg);
+  box-shadow: 0 0 0 1px var(--fg);
+}
+.bf-lib-tile.is-playing {
+  border-color: var(--accent-btn);
+  box-shadow: 0 0 0 1px var(--accent-btn), var(--shadow);
+}
+.bf-tile-play {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: var(--bw-1) solid var(--line);
+  background: var(--bg-sunk);
+  color: var(--fg);
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
+}
+.bf-tile-play:hover {
+  border-color: var(--accent-btn);
+  color: var(--accent-strong, var(--accent));
+}
+.bf-tile-play.on {
+  background: var(--accent-btn);
+  border-color: var(--accent-btn);
+  color: var(--accent-fg);
+}
+.bf-lib-tile-head {
+  gap: 8px;
+}
+.bf-lib-tile-open {
+  flex: 1;
+}
+
+/* Docked Side Inspector (desktop split-pane, mobile slide-over drawer) */
+.bf-inspector-backdrop {
+  display: none;
+}
+.bf-lib-inspector {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-2);
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+@media (min-width: 1080px) {
+  .bf-lib-workspace.has-inspector {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 410px;
+    gap: 18px;
+    align-items: start;
+  }
+  .bf-lib-inspector {
+    position: sticky;
+    top: 14px;
+    max-height: calc(100vh - 148px);
+  }
+}
+@media (max-width: 1079px) {
+  .bf-inspector-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 490;
+    background: rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(3px);
+  }
+  .bf-lib-inspector {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(440px, 94vw);
+    z-index: 500;
+    border-radius: var(--r-lg) 0 0 var(--r-lg);
+    border-right: none;
+    box-shadow: -12px 0 40px rgba(0, 0, 0, 0.35);
+  }
+}
+.bf-inspector-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px 6px;
+  border-bottom: var(--bw-1) solid var(--line);
+  background: var(--bg-sunk);
+}
+.bf-inspector-top-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bf-inspector-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.bf-step-nav-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-sm);
+  border: var(--bw-1) solid var(--line);
+  background: var(--bg-2);
+  color: var(--fg);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.bf-step-nav-btn:hover {
+  border-color: var(--fg);
+}
+.bf-step-nav-pos {
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  color: var(--muted);
+  padding: 0 4px;
+}
+.bf-inspector-head {
+  padding: 12px 16px 10px;
+  border-bottom: var(--bw-1) solid var(--line);
+}
+.bf-inspector-title {
+  margin: 0 0 2px;
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  color: var(--fg);
+}
+.bf-inspector-sub {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.bf-inspector-audition {
+  padding: 10px 16px;
+  background: var(--bg-sunk);
+  border-bottom: var(--bw-1) solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bf-inspector-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bf-lib-inspector .bf-detail-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 16px;
+}
+.bf-lib-inspector .bf-detail-actions {
+  padding: 10px 14px;
+  border-top: var(--bw-1) solid var(--line);
+  background: var(--bg-2);
+}
+
+/* Live multi-track visual step matrix inside Side Inspector */
+.bf-mini-matrix {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.bf-mini-matrix-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.bf-mini-matrix-label {
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bf-mini-matrix-cells {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.bf-mini-cell {
+  flex: 1 1 0;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--bg-2);
+  border: var(--bw-1) solid var(--line);
+  transition: transform var(--t-fast), box-shadow var(--t-fast);
+}
+.bf-mini-cell.ghost {
+  opacity: 0.5;
+  border-color: transparent;
+}
+.bf-mini-cell.accent {
+  opacity: 1;
+  border-color: transparent;
+}
+.bf-mini-cell.now {
+  box-shadow: 0 0 0 2px var(--fg);
+  transform: scaleY(1.25);
+}
+
+/* Persistent Bottom Audition Dock */
+.bf-audition-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 450;
+  width: min(1040px, calc(100vw - 24px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--bg-2);
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-xl);
+  box-shadow: 0 12px 38px -12px rgba(0, 0, 0, 0.35), var(--shadow);
+  flex-wrap: wrap;
+}
+.bf-dock-transport {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.bf-dock-step {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: var(--bw-1) solid var(--line);
+  background: var(--bg-sunk);
+  color: var(--fg);
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.bf-dock-step:hover:not(:disabled) {
+  border-color: var(--fg);
+}
+.bf-dock-step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.bf-dock-play {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: var(--bw-1) solid var(--accent-btn);
+  background: var(--accent-btn);
+  color: var(--accent-fg);
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.bf-dock-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  min-width: 130px;
+  max-width: 230px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+.bf-dock-name {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.bf-dock-sub {
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.bf-dock-dots {
+  display: flex;
+  align-items: center;
+}
+.bf-dock-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.bf-dock-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bf-dock-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  cursor: pointer;
+}
+.bf-dock-close:hover {
+  color: var(--fg);
+  background: var(--bg-sunk);
+}
+@media (max-width: 780px) {
+  .bf-dock-dots,
+  .bf-dock-controls {
+    display: none;
+  }
+  .bf-dock-actions {
+    margin-left: auto;
+  }
+}
+
+/* ── Pattern Source Flags (Library / My Pattern / New Pattern) ── */
+.bf-pattern-origin-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+  flex-wrap: wrap;
+}
+.bf-pattern-origin-row .bf-pattern-origin {
+  margin-top: 0;
+}
+.bf-source-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.bf-source-flag.library {
+  background: var(--bg-sunk);
+  border: var(--bw-1) solid var(--line);
+  color: var(--muted);
+}
+.bf-source-flag.saved {
+  background: color-mix(in oklab, var(--accent-btn) 16%, var(--bg-sunk));
+  border: var(--bw-1) solid color-mix(in oklab, var(--accent-btn) 45%, var(--line));
+  color: var(--accent-strong, var(--accent-btn));
+}
+.bf-source-flag.custom {
+  background: color-mix(in oklab, var(--grp-2) 15%, var(--bg-sunk));
+  border: var(--bw-1) solid color-mix(in oklab, var(--grp-2) 45%, var(--line));
+  color: var(--fg);
+}
+.bf-lib-tile-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.bf-lib-tile.is-user {
+  border-color: color-mix(in oklab, var(--accent-btn) 40%, var(--line));
+}
+.bf-dirty-btn.revert {
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ── Respect reduced-motion preference ── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

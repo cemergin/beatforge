@@ -3,7 +3,7 @@ import { LangPicker } from './components/LangPicker';
 import { useT } from './i18n';
 import { SoundEngine } from './audio/runtime/sound-engine';
 import { Practice } from './modes/Practice/Practice';
-import { type Pattern } from './patterns/types';
+import { isSavedUserPattern, type Pattern } from './patterns/types';
 import { SessionProvider, useSession } from './modules/session';
 import { PATTERNS } from './patterns/seed';
 import { makeRouter, type Router } from './modules/router';
@@ -73,6 +73,15 @@ export default function App() {
     if (url.pattern) return url.pattern;
     return readStorage('bf_pattern') || 'karsilama';
   });
+  // Monotonic sequence bumped ONLY on explicit external pattern loads
+  // (Library card, Starred/Recent chip, URL nav, popstate). Keeps
+  // ModeShell from fighting internal session transitions (+ New, auto-
+  // detach on edit, My Rhythms load, Studio save).
+  const [loadSeq, setLoadSeq] = useState(0);
+  const selectPattern = useCallback((id: string) => {
+    setPatternId(id);
+    setLoadSeq((n) => n + 1);
+  }, []);
 
   // Practice → Sound handoff: a saved-soundPattern id. Cleared by Sound
   // after consumption so a navigation back to Sound (without a fresh
@@ -132,7 +141,7 @@ export default function App() {
       const seeded: Pattern = { ...pattern, id: shareId };
       sharedPatternsRef.current.set(shareId, seeded);
       setPatternSourcesTick((n) => n + 1);
-      setPatternId(shareId);
+      selectPattern(shareId);
       setTab('practice');
       // URL sync effect below will re-encode as ?p= once the sources tick
       // propagates — we don't rewrite the URL here to avoid a flicker.
@@ -220,11 +229,11 @@ export default function App() {
     const onPop = () => {
       const url = readCurrentUrl();
       if (url.tab && url.tab !== tab) setTab(url.tab);
-      if (url.pattern && url.pattern !== patternId) setPatternId(url.pattern);
+      if (url.pattern && url.pattern !== patternId) selectPattern(url.pattern);
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [tab, patternId]);
+  }, [tab, patternId, selectPattern]);
 
   useEffect(() => {
     engine.setMasterVolume(getMasterVolume());
@@ -257,21 +266,24 @@ export default function App() {
         logWarn(`${t('errors.cache_refresh_failed')} · ${err instanceof Error ? err.message : String(err)}`);
       })
       .finally(() => {
-        setPatternId(id);
+        selectPattern(id);
         setTab('practice');
       });
-  }, [engine, refreshUserCache, t]);
+  }, [engine, refreshUserCache, selectPattern, t]);
 
-  // Library → Studio handoff. Drops the pattern into the session
-  // and opens Studio (the renamed Sound page) for sound design +
-  // saving.
+  // Library → Studio handoff. Built-in patterns route through
+  // selectPattern so ModeShell loads them into session; user-saved
+  // patterns also hydrate their full SoundPattern (channels + FX).
   const openInStudio = useCallback((p: Pattern) => {
     engine.stop();
-    // The session bridge in ModeShell calls session.loadPattern when
-    // patternId changes, so route through patternId for consistency.
-    setPatternId(p.id);
+    if (isSavedUserPattern(p)) {
+      setInitialSoundPatternId(p.id);
+      setTab('studio');
+      return;
+    }
+    selectPattern(p.id);
     setTab('studio');
-  }, [engine]);
+  }, [engine, selectPattern]);
 
   // Initial pattern for the session — derived from the current patternId
   // at provider mount. The ModeShell child reconciles further patternId
@@ -352,7 +364,10 @@ export default function App() {
           tab={tab}
           engine={engine}
           patternId={patternId}
+          loadSeq={loadSeq}
+          patternSourcesTick={patternSourcesTick}
           setPatternId={setPatternId}
+          selectPattern={selectPattern}
           initialSoundPatternId={initialSoundPatternId}
           setInitialSoundPatternId={setInitialSoundPatternId}
           setTab={setTab}
@@ -387,7 +402,10 @@ interface ModeShellProps {
   tab: Tab;
   engine: SoundEngine;
   patternId: string;
+  loadSeq: number;
+  patternSourcesTick: number;
   setPatternId: (id: string) => void;
+  selectPattern: (id: string) => void;
   initialSoundPatternId: string | null;
   setInitialSoundPatternId: (id: string | null) => void;
   setTab: (t: Tab) => void;
@@ -396,43 +414,36 @@ interface ModeShellProps {
   refreshUserCache: () => Promise<void>;
 }
 
-/** Bridges App-level patternId ↔ session.pattern. When patternId changes
- *  externally (URL nav, Library handoff), call session.loadPattern so
- *  the session sees the new pattern. Sticky edits within session.pattern
- *  flow back via session.setPattern — patternId tracks "what was last
- *  loaded" while session.pattern tracks "what's playing right now,
- *  including in-flight edits." */
+/** Bridges explicit external pattern loads (Library handoff, URL nav,
+ *  Starred/Recent chip) into session.loadPattern. Internal session changes
+ *  (+ New, auto-detach on edit, My Rhythms click, Studio save) never re-
+ *  trigger this bridge because it keys off `loadSeq`. */
 function ModeShell({
-  tab, engine, patternId, setPatternId,
+  tab, engine, patternId, loadSeq, patternSourcesTick,
+  setPatternId, selectPattern,
   initialSoundPatternId, setInitialSoundPatternId,
-  setTab, loadInPractice, openInStudio,
+  setTab, loadInPractice, openInStudio, refreshUserCache,
 }: ModeShellProps) {
   const t = useT();
   const session = useSession();
-  // patternId → session.loadPattern when they diverge. Keeps Library
-  // handoffs and URL nav as the explicit "load new" trigger; session
-  // is the runtime source for the rest.
-  //
-  // Dirty guard — if the user has unsaved sticky edits and an external
-  // navigation (Library card, URL change, browser back) wants to load
-  // a different pattern, open a non-blocking themed ConfirmDialog
-  // instead of browser window.confirm() so audio & PWA chrome stay smooth.
   const [pendingPattern, setPendingPattern] = useState<Pattern | null>(null);
   const sessionPatternId = session.pattern.id;
   const sessionDirty = session.dirty;
   const sessionPatternName = session.pattern.name;
   const sessionLoadPattern = session.loadPattern;
+  const lastHandledSeqRef = useRef(0);
   useEffect(() => {
-    if (sessionPatternId === patternId) return;
+    if (loadSeq === lastHandledSeqRef.current) return;
     const p = patternById(patternId);
     if (!p) return;
-    if (sessionDirty) {
+    lastHandledSeqRef.current = loadSeq;
+    if (sessionDirty && p.id !== sessionPatternId) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- queue confirmation dialog for external pattern switch.
       setPendingPattern(p);
       return;
     }
     sessionLoadPattern(p);
-  }, [patternId, sessionPatternId, sessionDirty, sessionLoadPattern]);
+  }, [loadSeq, patternId, patternSourcesTick, sessionPatternId, sessionDirty, sessionLoadPattern]);
 
   const confirmPendingPattern = useCallback(() => {
     if (!pendingPattern) return;
@@ -504,8 +515,8 @@ function ModeShell({
       {tab === 'practice' && (
         <Practice
           engine={engine}
-          patternId={patternId}
-          onPatternChange={setPatternId}
+          onPatternChange={selectPattern}
+          onSavedPatternsChanged={() => { void refreshUserCache(); }}
           onOpenStudio={() => setTab('studio')}
           onOpenLibrary={() => { engine.stop(); setTab('library'); }}
           onOpenSoundPattern={(id) => {
@@ -529,6 +540,7 @@ function ModeShell({
             engine={engine}
             initialSoundPatternId={initialSoundPatternId}
             onConsumedInitial={() => setInitialSoundPatternId(null)}
+            onSavedPatternsChanged={() => { void refreshUserCache(); }}
             onOpenPractice={() => setTab('practice')}
           />
         </Suspense>

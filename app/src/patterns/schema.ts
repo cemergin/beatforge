@@ -126,6 +126,7 @@ export const PatternSchema: z.ZodType<Pattern> = z.object({
   origin: z.string(),
   tradition: z.string(),
   genre: GenreSchema,
+  builtIn: z.boolean().optional(),
 
   // Rhythmic shape
   timeSig: z.string().min(1),
