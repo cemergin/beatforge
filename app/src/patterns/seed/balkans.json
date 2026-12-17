@@ -810,7 +810,7 @@
         2,
         0,
         0,
-        0,
+        1,
         2,
         0,
         0,
@@ -824,15 +824,15 @@
         0,
         0,
         2,
-        0
+        1
       ],
       "HH": [
         2,
-        1,
+        0,
         2,
         1,
         2,
-        1,
+        0,
         2,
         1
       ]
@@ -894,14 +894,14 @@
         0,
         1,
         0,
-        1,
+        0,
         1
       ],
       "HH": [
         2,
-        1,
+        0,
         2,
-        1,
+        0,
         2,
         1,
         1
@@ -1677,7 +1677,7 @@
         2,
         0,
         0,
-        2,
+        1,
         0,
         0
       ],
@@ -1686,16 +1686,16 @@
         0,
         2,
         0,
-        1,
+        0,
         2
       ],
       "HH": [
         2,
         1,
-        2,
+        1,
         2,
         1,
-        2
+        1
       ]
     },
     "defaultKit": "frameDrum",
@@ -2230,7 +2230,7 @@
       "cimpoi"
     ],
     "swingable": false,
-    "story": "The Turkish-influenced 7/8 of the Dobruja coast — Romania's answer to the ruchenitsa, preserved in the villages between the Danube and the Black Sea.",
+    "story": "The Turkish-influenced 7/16 of the Dobruja coast — Romania’s fast answer to the ruchenitsa, preserved in the villages between the Danube and the Black Sea.",
     "relatedIds": [
       "ruchenitsa",
       "eleno-mome"
@@ -2336,7 +2336,7 @@
         0,
         0,
         0,
-        2,
+        1,
         0,
         0,
         0,
@@ -2344,9 +2344,9 @@
         0,
         0,
         0,
+        1,
+        0,
         2,
-        0,
-        0,
         0
       ],
       "SN": [
@@ -2369,19 +2369,19 @@
       ],
       "HH": [
         2,
-        1,
+        0,
         2,
         1,
         2,
-        1,
+        0,
         2,
         1,
         2,
-        1,
+        0,
         2,
         1,
         2,
-        1,
+        0,
         2,
         1
       ]

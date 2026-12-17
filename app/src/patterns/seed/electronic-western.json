@@ -1361,8 +1361,9 @@
       "drum kit",
       "clavinet"
     ],
-    "swingable": false,
-    "story": "George Clinton's Mothership rhythm — dense hat subdivisions, open-hat punctuation, kicks weaving around the groove. Afrofuturism in a drum pattern."
+    "swingable": true,
+    "story": "George Clinton's Mothership rhythm — dense hat subdivisions, open-hat punctuation, kicks weaving around the groove. Afrofuturism in a drum pattern.",
+    "swingDefault": 0.55
   },
   {
     "id": "rnb-classic",
@@ -1733,7 +1734,7 @@
         2,
         0,
         0,
-        0,
+        1,
         0,
         0,
         0,
@@ -1741,25 +1742,25 @@
         2,
         0,
         0,
-        0
+        1
       ],
       "HH": [
         2,
-        0,
+        1,
         2,
-        0,
+        1,
         2,
-        0,
+        1,
         2,
-        0,
+        1,
         2,
-        0,
+        1,
         2,
-        0,
+        1,
         2,
-        0,
+        1,
         2,
-        0
+        1
       ],
       "CP": [
         0,
@@ -1794,8 +1795,9 @@
       "tambourine",
       "handclaps"
     ],
-    "swingable": false,
-    "story": "Benny Benjamin and the Funk Brothers: four-on-the-floor kick with handclaps and tambourine riding the backbeat. The sound of Hitsville U.S.A."
+    "swingable": true,
+    "story": "Benny Benjamin and the Funk Brothers: four-on-the-floor kick with handclaps and tambourine riding the backbeat. The sound of Hitsville U.S.A.",
+    "swingDefault": 0.54
   },
   {
     "id": "reggae-one-drop",
@@ -2528,17 +2530,17 @@
         0,
         0,
         0,
-        2,
+        0,
         0,
         0,
         1,
+        2,
+        0,
         0,
         0,
         0,
         0,
         2,
-        0,
-        0,
         0
       ],
       "HH": [
@@ -2904,7 +2906,7 @@
       "TR-909",
       "clap"
     ],
-    "swingable": false,
+    "swingable": true,
     "story": "Frankie Knuckles at the Warehouse — the stripped-down Roland-909 grid that built Chicago house and defined dance music worldwide.",
     "relatedIds": [
       "four-on-the-floor",
@@ -2912,7 +2914,8 @@
       "techno-detroit",
       "kwaito",
       "afro-house"
-    ]
+    ],
+    "swingDefault": 0.54
   },
   {
     "id": "house-deep",
@@ -3193,6 +3196,42 @@
         0,
         0
       ],
+      "SN": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "HH": [
+        2,
+        1,
+        0,
+        1,
+        2,
+        1,
+        0,
+        1,
+        2,
+        1,
+        0,
+        1,
+        2,
+        1,
+        0,
+        1
+      ],
       "OH": [
         0,
         0,
@@ -3272,38 +3311,38 @@
         0,
         0
       ],
-      "CP": [
-        0,
-        0,
-        0,
-        0,
-        2,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        2,
-        0,
-        0,
-        0
-      ],
       "HH": [
         2,
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1
+      ],
+      "OH": [
+        0,
         0,
         2,
         0,
-        2,
+        0,
         0,
         2,
         0,
-        2,
+        0,
         0,
         2,
         0,
-        2,
+        0,
         0,
         2,
         0
@@ -3448,7 +3487,7 @@
         0,
         0,
         0,
-        0,
+        1,
         0,
         0,
         2,
@@ -3466,30 +3505,48 @@
         2,
         0,
         0,
+        1,
         0,
-        0,
-        0,
+        1,
         0,
         0,
         2,
         0,
-        0,
+        1,
         0
       ],
       "HH": [
         2,
         0,
         2,
-        0,
+        1,
         2,
         0,
         2,
-        0,
+        1,
         2,
         0,
         2,
+        1,
+        2,
         0,
         2,
+        1
+      ],
+      "OH": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
         0,
         2,
         0
@@ -3510,7 +3567,7 @@
     ],
     "swingable": true,
     "story": "The 2-step: garage with the kick skipping beat 3, snare still on 2 and 4. Add heavy swing and you've got MJ Cole and Todd Edwards on a UK pirate station.",
-    "swingDefault": 0.55
+    "swingDefault": 0.58
   },
   {
     "id": "dubstep-classic",
@@ -3635,19 +3692,19 @@
       "KK": [
         2,
         0,
+        2,
+        0,
+        0,
         0,
         0,
         0,
         0,
         0,
         2,
-        0,
-        0,
         2,
         0,
         0,
         0,
-        2,
         0
       ],
       "SN": [
@@ -3660,13 +3717,13 @@
         0,
         1,
         0,
-        0,
         1,
+        0,
         0,
         2,
         0,
         0,
-        0
+        1
       ],
       "HH": [
         2,
@@ -3882,16 +3939,16 @@
         2,
         0,
         0,
-        2,
-        0,
         0,
         2,
         0,
         2,
         0,
-        0,
         2,
         0,
+        0,
+        0,
+        2,
         0,
         2,
         0
@@ -3936,9 +3993,9 @@
     "stepUnit": 16,
     "steps": 16,
     "bpm": {
-      "default": 240,
-      "min": 200,
-      "max": 300
+      "default": 880,
+      "min": 640,
+      "max": 1080
     },
     "difficulty": "advanced",
     "tracks": {
@@ -3964,16 +4021,16 @@
         2,
         0,
         0,
-        2,
-        0,
         0,
         2,
         0,
         2,
         0,
-        0,
         2,
         0,
+        0,
+        0,
+        2,
         0,
         2,
         0
@@ -4101,19 +4158,19 @@
     "origin": "USA",
     "tradition": "Funk / R&B shuffle",
     "genre": "jazz",
-    "timeSig": "3/4",
+    "timeSig": "12/8",
     "grouping": [
       3,
       3,
       3,
       3
     ],
-    "stepUnit": 16,
+    "stepUnit": 8,
     "steps": 12,
     "bpm": {
-      "default": 380,
-      "min": 340,
-      "max": 440
+      "default": 240,
+      "min": 180,
+      "max": 300
     },
     "difficulty": "advanced",
     "tracks": {
@@ -4123,7 +4180,7 @@
         0,
         0,
         0,
-        0,
+        1,
         2,
         0,
         0,
@@ -4135,13 +4192,13 @@
         0,
         1,
         0,
-        2,
-        1,
-        0,
         0,
         1,
         0,
         2,
+        1,
+        0,
+        0,
         1,
         0
       ],
@@ -4173,9 +4230,8 @@
       "drum kit",
       "ghost notes"
     ],
-    "swingable": true,
-    "story": "Bernard Purdie's half-time triplet shuffle — \"Babylon Sisters,\" \"Home at Last.\" Ghost-note lace between backbeats, the holy grail of feel.",
-    "swingDefault": 0.67
+    "swingable": false,
+    "story": "Bernard Purdie's half-time triplet shuffle — \"Babylon Sisters,\" \"Home at Last.\" Ghost-note lace between backbeats, the holy grail of feel."
   },
   {
     "id": "jazz-bossa-nova",
@@ -4621,14 +4677,15 @@
       "shaker",
       "deep bass"
     ],
-    "swingable": false,
+    "swingable": true,
     "story": "Johannesburg deep house mutated into a bass-heavy sub-genre — shuffling shaker, percussive log drum, and a tempo built for slow-dance soweto.",
     "relatedIds": [
       "amapiano-groove",
       "kwaito",
       "afro-house",
       "afrobeats-naija"
-    ]
+    ],
+    "swingDefault": 0.56
   },
   {
     "id": "gqom",
@@ -4791,36 +4848,36 @@
         0,
         0,
         0,
+        0,
+        0,
+        0,
+        0,
         2,
         0,
         0,
         0,
         0,
-        0,
-        0,
-        0,
-        2,
         0,
         0,
         0
       ],
       "HH": [
         2,
-        0,
+        1,
         2,
-        0,
+        1,
         2,
-        0,
+        1,
         2,
-        0,
+        1,
         2,
-        0,
+        1,
         2,
-        0,
+        1,
         2,
-        0,
+        1,
         2,
-        0
+        1
       ],
       "CP": [
         0,
@@ -4920,6 +4977,24 @@
         0,
         0,
         0
+      ],
+      "HH": [
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        2,
+        1
       ],
       "OH": [
         0,
@@ -5402,9 +5477,9 @@
     "steps": 12,
     "poly": true,
     "bpm": {
-      "default": 136,
-      "min": 108,
-      "max": 172
+      "default": 360,
+      "min": 300,
+      "max": 420
     },
     "difficulty": "advanced",
     "tracks": {

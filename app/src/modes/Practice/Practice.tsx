@@ -164,8 +164,6 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
   const [highlights, setHighlights] = useState<string[]>(() => getHighlights());
   const [recent, setRecent] = useState<string[]>(() => getRecent());
   const [shareToast, setShareToast] = useState<string | null>(null);
-  const [saveOpen, setSaveOpen] = useState(false);
-  const [saveName, setSaveName] = useState('');
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [rightTab, setRightTab] = useState<'kit' | 'trainer' | 'feel'>('kit');
   const [stageFocus, setStageFocus] = useState(false);
@@ -173,6 +171,7 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
   const [gapPlay, setGapPlay] = useState(3);
   const [gapMute, setGapMute] = useState(1);
   const importInputRef = useRef<HTMLInputElement | null>(null);
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
   const [practiceSeconds, setPracticeSeconds] = useState(0);
   const [practiceLog, setPracticeLog] = useState<PracticeLog>(() => readPracticeLog());
   const bpmRef = useRef(bpm);
@@ -549,9 +548,12 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
   }, [playing, engine, clearCountInTimer, setCountingIn, setSwing, setTrainerBar, resetTaps, session]);
 
   // Save current Practice rhythm (beat + meter + tempo + active sounds)
-  // straight into local IndexedDB so it appears in My Rhythms & Library.
+  // straight into local IndexedDB using the inline editable pattern name.
   const handleSavePractice = useCallback(async () => {
-    const trimmed = saveName.trim() || `${pattern.name} (${pattern.timeSig})`;
+    const trimmed = pattern.name.trim() || `My ${pattern.timeSig} Groove`;
+    if (!pattern.name.trim()) {
+      session.setPattern((prev) => ({ ...prev, name: trimmed }));
+    }
     const now = Date.now();
     const id = kebabId(trimmed);
     const quarterBpm = Math.round((bpm * 4) / Math.max(1, denom));
@@ -590,14 +592,13 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
       });
       const list = await listSoundPatterns();
       setSavedSoundPatterns(list);
-      setSaveOpen(false);
       setShareToast(`Saved "${trimmed}"`);
       window.setTimeout(() => setShareToast(null), 1800);
     } catch {
       setShareToast('Save failed');
       window.setTimeout(() => setShareToast(null), 1800);
     }
-  }, [saveName, pattern, grouping, bpm, denom, session, countInBars, swing, strong, weak, activeKit]);
+  }, [pattern, grouping, bpm, denom, session, countInBars, swing, strong, weak, activeKit]);
 
   const starred = isHighlighted(patternId);
   const starToggle = () => setHighlights(toggleHighlight(patternId));
@@ -631,12 +632,11 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
     || pattern.stepUnit !== origin.stepUnit;
   const groupingChanged = grouping.join('+') !== origin.grouping.join('+');
   const isDirty = session.dirty || groupingChanged;
-  const displayName = meterChanged ? `Custom ${pattern.timeSig}` : pattern.name;
+  const displayName = pattern.name || `Custom ${pattern.timeSig}`;
 
   const revertToOrigin = useCallback(() => {
     session.loadPattern(origin);
     setGrouping(origin.grouping.slice());
-    setSaveOpen(false);
   }, [session, origin]);
 
   return (
@@ -644,8 +644,28 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
       <aside className="bf-left">
         <div className={`bf-pattern-card ${isDirty ? 'dirty' : ''}`}>
           <div className="bf-pattern-head">
-            <div className="bf-pattern-name">
-              {displayName}
+            <div className="bf-pattern-name bf-pattern-name-edit">
+              <input
+                ref={nameInputRef}
+                type="text"
+                className="bf-pattern-name-input"
+                value={pattern.name}
+                onChange={(e) => {
+                  const nextName = e.target.value;
+                  session.setPattern((prev) => ({ ...prev, name: nextName }));
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.currentTarget.blur();
+                    void handleSavePractice();
+                  } else if (e.key === 'Escape') {
+                    e.currentTarget.blur();
+                  }
+                }}
+                placeholder="Name this pattern…"
+                aria-label="Pattern name"
+                title="Click to rename pattern (Enter to save)"
+              />
               {isDirty && (
                 <span
                   className="bf-pattern-dirty-pill"
@@ -659,11 +679,8 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
             <div className="bf-pattern-head-actions">
               <button
                 className="bf-share-btn"
-                onClick={() => {
-                  setSaveName(meterChanged ? `My ${pattern.timeSig} groove` : isDirty ? `${origin.name} (edit)` : pattern.name);
-                  setSaveOpen((v) => !v);
-                }}
-                title="Save rhythm to My Rhythms"
+                onClick={() => void handleSavePractice()}
+                title={`Save "${displayName}" to My Rhythms`}
                 aria-label="Save rhythm"
                 type="button"
               >
@@ -688,11 +705,9 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
               </button>
             </div>
           </div>
-          <div className="bf-pattern-origin">
-            {isDirty
-              ? `from ${origin.name}${origin.timeSig !== pattern.timeSig ? ` (${origin.timeSig})` : ''}`
-              : pattern.origin}
-          </div>
+          {!isDirty && pattern.origin && (
+            <div className="bf-pattern-origin">{pattern.origin}</div>
+          )}
           <div className="bf-pattern-meta">
             <span className="bf-meta-badge">{pattern.timeSig}</span>
             <span className="bf-meta-badge alt">{grouping.join('+')}</span>
@@ -722,40 +737,19 @@ export function Practice({ engine, patternId, onPatternChange, onOpenStudio, onO
                 type="button"
                 className="bf-dirty-btn revert"
                 onClick={revertToOrigin}
-                title={`Restore saved/original "${origin.name}" (${origin.timeSig})`}
+                title={`Restore original "${origin.name}" (${origin.timeSig})`}
               >
-                ↺ Revert to {origin.name}
+                ↺ Revert
               </button>
               <button
                 type="button"
                 className="bf-dirty-btn save"
-                onClick={() => {
-                  setSaveName(meterChanged ? `My ${pattern.timeSig} groove` : `${origin.name} (edit)`);
-                  setSaveOpen(true);
-                }}
-                title="Save this edited version as a new rhythm"
+                onClick={() => void handleSavePractice()}
+                title={`Save "${displayName}" to My Rhythms`}
               >
-                Save copy
+                Save pattern
               </button>
             </div>
-          )}
-          {saveOpen && (
-            <form
-              className="bf-save-inline"
-              onSubmit={(e) => { e.preventDefault(); void handleSavePractice(); }}
-            >
-              <input
-                type="text"
-                className="bf-save-inline-input"
-                value={saveName}
-                onChange={(e) => setSaveName(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Escape') setSaveOpen(false); }}
-                placeholder="Rhythm name…"
-                aria-label="Rhythm name"
-                autoFocus
-              />
-              <button type="submit" className="bf-save-inline-btn">Save</button>
-            </form>
           )}
           {shareToast && <div className="bf-share-toast">{shareToast}</div>}
         </div>

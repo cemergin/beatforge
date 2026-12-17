@@ -28,6 +28,8 @@ jobs:
           bun-version: 1.3.10
       - name: Install
         run: bun install --frozen-lockfile
+      - name: Validate Pattern Math & Invariants
+        run: bun run validate:patterns
       - name: Typecheck, Lint & Test
         run: bun run check:full
       - name: Build

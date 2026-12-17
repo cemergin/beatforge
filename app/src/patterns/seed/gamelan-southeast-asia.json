@@ -1605,9 +1605,9 @@
     "stepUnit": 8,
     "steps": 8,
     "bpm": {
-      "default": 80,
-      "min": 60,
-      "max": 110
+      "default": 160,
+      "min": 120,
+      "max": 220
     },
     "difficulty": "intermediate",
     "tracks": {
@@ -1700,9 +1700,9 @@
     "stepUnit": 8,
     "steps": 16,
     "bpm": {
-      "default": 85,
-      "min": 60,
-      "max": 110
+      "default": 170,
+      "min": 130,
+      "max": 220
     },
     "difficulty": "intermediate",
     "tracks": {

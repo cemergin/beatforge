@@ -51,16 +51,16 @@
       ],
       "HH": [
         2,
+        1,
         2,
         2,
+        1,
         2,
         2,
+        1,
         2,
         2,
-        2,
-        2,
-        2,
-        2,
+        1,
         2
       ],
       "CP": [
@@ -301,7 +301,7 @@
       "handclap"
     ],
     "swingable": false,
-    "story": "The buoyant 6/8 that carries Moroccan weddings until dawn. The bendir's snare wires rasp on every strike, the darbuka answers in tek-ka fills, and Nass El Ghiwane built a political vocabulary on top of it.",
+    "story": "The buoyant 12/8 that carries Moroccan weddings until dawn. The bendir’s snare wires rasp on every strike, the darbuka answers in tek-ka fills, and Nass El Ghiwane built a political vocabulary on top of it.",
     "relatedIds": [
       "chaabi-algerian"
     ]
@@ -767,16 +767,16 @@
       "HH": [
         2,
         0,
+        1,
         2,
         0,
+        1,
         2,
         0,
+        1,
         2,
         0,
-        2,
-        0,
-        2,
-        0
+        1
       ],
       "CP": [
         2,
@@ -809,7 +809,7 @@
       "handclap"
     ],
     "swingable": false,
-    "story": "The rolling 6/8 that powers Ethiopia's shoulder dance. The kebero alternates between its high and low heads to make the body lift on one and drop on four — the move the whole dance is named for.",
+    "story": "The rolling 12/8 that powers Ethiopia’s shoulder dance. The kebero alternates between its high and low heads to make the body lift on one and drop on four — the move the whole dance is named for.",
     "relatedIds": [
       "bati",
       "tizita"
@@ -831,9 +831,9 @@
     "stepUnit": 8,
     "steps": 12,
     "bpm": {
-      "default": 75,
-      "min": 60,
-      "max": 85
+      "default": 180,
+      "min": 140,
+      "max": 220
     },
     "difficulty": "beginner",
     "tracks": {
@@ -1020,9 +1020,9 @@
     "stepUnit": 8,
     "steps": 12,
     "bpm": {
-      "default": 85,
-      "min": 70,
-      "max": 100
+      "default": 180,
+      "min": 150,
+      "max": 210
     },
     "difficulty": "advanced",
     "tracks": {
@@ -1308,9 +1308,9 @@
     "stepUnit": 8,
     "steps": 5,
     "bpm": {
-      "default": 140,
-      "min": 120,
-      "max": 160
+      "default": 240,
+      "min": 200,
+      "max": 280
     },
     "difficulty": "advanced",
     "tracks": {
@@ -1359,7 +1359,7 @@
       "handclap"
     ],
     "swingable": false,
-    "story": "The five-beat cycle that sets Eritrean dance apart from the 6/8 and 4/4 of the region. Dancers rotate anti-clockwise; the meter limps, turns, and repeats."
+    "story": "An Eritrean Tigrinya circle dance in an asymmetrical five-beat (2+3) cycle. Dancers rotate anti-clockwise as the kebero and krar turn and repeat the five-step phrase."
   },
   {
     "id": "dhaanto",
@@ -1623,27 +1623,27 @@
         0,
         2,
         0,
-        0,
-        0,
         2,
         0,
         0,
+        0,
+        2,
         0
       ],
       "SN": [
         0,
         0,
-        2,
-        0,
-        0,
-        0,
-        2,
-        0,
         0,
         0,
         2,
         0,
         0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        2,
         0,
         2,
         0
@@ -1651,31 +1651,31 @@
       "HH": [
         2,
         0,
-        2,
         0,
         2,
-        0,
         2,
         0,
-        2,
         0,
         2,
-        0,
         2,
         0,
+        0,
         2,
-        0
+        2,
+        0,
+        0,
+        2
       ],
       "CP": [
-        2,
         0,
-        0,
-        0,
-        2,
         0,
         0,
         0,
         2,
+        0,
+        0,
+        0,
+        0,
         0,
         0,
         0,
@@ -1929,15 +1929,15 @@
         0,
         0,
         0,
+        0,
+        0,
+        2,
+        0,
         2,
         0,
         0,
         0,
-        2,
         0,
-        0,
-        0,
-        2,
         0,
         0,
         0
@@ -1945,49 +1945,49 @@
       "SN": [
         0,
         0,
-        2,
-        0,
-        0,
-        0,
-        2,
-        0,
         0,
         0,
         2,
         0,
         0,
         0,
+        0,
+        0,
+        1,
+        0,
         2,
+        0,
+        1,
         0
       ],
       "HH": [
         2,
         0,
+        0,
         2,
+        0,
         0,
         2,
         0,
         2,
         0,
-        2,
         0,
         2,
         0,
-        2,
         0,
         2,
         0
       ],
       "CP": [
-        2,
         0,
-        0,
-        0,
-        2,
         0,
         0,
         0,
         2,
+        0,
+        0,
+        0,
+        0,
         0,
         0,
         0,

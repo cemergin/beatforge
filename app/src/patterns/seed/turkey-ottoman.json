@@ -24,34 +24,34 @@
       "KK": [
         2,
         0,
-        2,
+        0,
         0,
         2,
         0,
-        2,
+        0,
         0,
         0
       ],
       "SN": [
         0,
         0,
+        2,
         0,
         0,
         0,
+        2,
         0,
-        0,
-        1,
         1
       ],
       "HH": [
         2,
-        1,
+        0,
         2,
-        1,
+        0,
         2,
-        1,
+        0,
         2,
-        1,
+        0,
         1
       ]
     },
@@ -297,7 +297,7 @@
       "ney"
     ],
     "swingable": false,
-    "story": "Two Türk Aksağıs stacked — 2+3+2+3. The archetypal Ottoman asymmetric.",
+    "story": "A 10/8 cycle grouped 3+2+2+3 — two Türk Aksağıs mirrored back-to-back. The archetypal Ottoman asymmetric.",
     "relatedIds": [
       "jhaptal",
       "samai-thaqil",
@@ -340,30 +340,30 @@
         2,
         0,
         0,
-        0,
         2,
+        0,
         0,
         0,
         0
       ],
       "SN": [
         0,
-        0,
+        1,
         2,
         0,
         0,
-        0,
         2,
-        0
+        0,
+        1
       ],
       "HH": [
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
+        2,
+        0,
+        2,
+        2,
+        0,
+        2,
+        0,
         1
       ]
     },
@@ -439,34 +439,34 @@
         0,
         2,
         0,
-        2,
         0,
         0,
         0,
         0,
         0,
-        2,
         0,
         2,
+        0,
+        1,
         0
       ],
       "HH": [
         2,
-        1,
+        0,
         2,
-        1,
+        0,
         2,
-        1,
+        0,
         2,
-        1,
+        0,
         2,
-        1,
+        0,
         2,
-        1,
+        0,
         2,
+        0,
         1,
-        2,
-        1
+        0
       ]
     },
     "defaultKit": "frameDrum",
@@ -586,19 +586,19 @@
       ],
       "SN": [
         0,
-        0,
+        2,
         2,
         0,
-        0,
-        2
+        2,
+        0
       ],
       "HH": [
         2,
-        1,
+        0,
         2,
         2,
-        1,
-        2
+        2,
+        0
       ]
     },
     "defaultKit": "frameDrum",
@@ -681,7 +681,16 @@
       "ney"
     ],
     "swingable": false,
-    "story": "\"The Indian cycle\" — a 7/8 usul rumored to have drifted in from Hindustan, though it sits squarely in the Ottoman canon. The 3+2+2 grouping leans the bar forward."
+    "story": "\"The Indian cycle\" — a 7/8 usul rumored to have drifted in from Hindustan, though it sits squarely in the Ottoman canon. The 3+2+2 grouping leans the bar forward.",
+    "mnemonics": [
+      "Düm",
+      "Tek",
+      "Tek",
+      "Düm",
+      "·",
+      "Tek",
+      "·"
+    ]
   },
   {
     "id": "aksak",

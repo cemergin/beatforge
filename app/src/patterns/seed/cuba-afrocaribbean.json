@@ -339,9 +339,9 @@
     "stepUnit": 16,
     "steps": 16,
     "bpm": {
-      "default": 640,
-      "min": 400,
-      "max": 880
+      "default": 320,
+      "min": 260,
+      "max": 380
     },
     "difficulty": "beginner",
     "tracks": {
@@ -905,9 +905,9 @@
     "stepUnit": 16,
     "steps": 16,
     "bpm": {
-      "default": 220,
-      "min": 160,
-      "max": 320
+      "default": 420,
+      "min": 340,
+      "max": 520
     },
     "difficulty": "intermediate",
     "tracks": {
@@ -951,18 +951,18 @@
         2,
         0,
         2,
-        1,
         2,
-        1,
+        0,
         2,
-        1,
+        0,
         2,
         2,
-        1,
+        0,
         2,
-        1,
+        0,
         2,
-        1,
+        2,
+        0,
         2
       ]
     },
@@ -1111,10 +1111,12 @@
     "genre": "classical",
     "timeSig": "4/4",
     "grouping": [
-      4,
-      4,
-      4,
-      4
+      3,
+      3,
+      2,
+      3,
+      3,
+      2
     ],
     "stepUnit": 16,
     "steps": 16,
@@ -1245,6 +1247,9 @@
       "SN": [
         0,
         0,
+        1,
+        0,
+        2,
         0,
         0,
         2,
@@ -1252,13 +1257,10 @@
         0,
         1,
         0,
-        0,
-        0,
-        0,
         2,
         0,
         0,
-        0
+        1
       ],
       "HH": [
         2,
@@ -1266,17 +1268,17 @@
         2,
         0,
         2,
+        2,
         0,
+        2,
+        2,
+        0,
+        2,
         2,
         0,
         2,
         0,
-        2,
-        0,
-        2,
-        0,
-        2,
-        0
+        2
       ]
     },
     "defaultKit": "congas",
@@ -1904,9 +1906,9 @@
     "stepUnit": 8,
     "steps": 12,
     "bpm": {
-      "default": 95,
-      "min": 80,
-      "max": 110
+      "default": 270,
+      "min": 225,
+      "max": 315
     },
     "difficulty": "intermediate",
     "tracks": {
@@ -1968,7 +1970,7 @@
       "cuá"
     ],
     "swingable": false,
-    "story": "The 6/8 bomba that links Puerto Rican tradition back to West Africa. \"Holandé\" may nod to Dutch colonial traders — the rhythm sways like ocean swells.",
+    "story": "The 6/8 bomba (notated here as a 12/8 cycle) that links Puerto Rican tradition back to West Africa. \"Holandé\" may nod to Dutch colonial traders — the rhythm sways like ocean swells.",
     "relatedIds": [
       "bomba-sica",
       "bembe",
@@ -2651,7 +2653,7 @@
       "cowbell"
     ],
     "swingable": false,
-    "story": "The modern ensemble's take on the Yoruba bell — bembé translated to drum kit and bass for Afro-Cuban jazz and timba's 6/8 passages. Chucho Valdés, Irakere, Gonzalo Rubalcaba live in this meter.",
+    "story": "The modern ensemble’s take on the Yoruba bell — bembé translated to drum kit and bass for Afro-Cuban jazz and timba’s 6/8 passages (notated here as a 12/8 cycle). Chucho Valdés, Irakere, Gonzalo Rubalcaba.",
     "relatedIds": [
       "bembe",
       "bembe-68",
@@ -3152,9 +3154,9 @@
     "stepUnit": 16,
     "steps": 16,
     "bpm": {
-      "default": 220,
-      "min": 160,
-      "max": 320
+      "default": 420,
+      "min": 340,
+      "max": 520
     },
     "difficulty": "intermediate",
     "tracks": {
@@ -3254,9 +3256,9 @@
     "steps": 12,
     "poly": true,
     "bpm": {
-      "default": 122,
-      "min": 96,
-      "max": 150
+      "default": 270,
+      "min": 220,
+      "max": 330
     },
     "difficulty": "advanced",
     "tracks": {

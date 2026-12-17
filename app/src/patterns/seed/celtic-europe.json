@@ -971,7 +971,7 @@
       "KK": [
         2,
         0,
-        1,
+        0,
         0,
         0,
         0,
@@ -979,7 +979,7 @@
         0,
         2,
         0,
-        1,
+        0,
         0,
         0,
         0,
@@ -993,7 +993,7 @@
         0,
         2,
         0,
-        1,
+        0,
         0,
         0,
         0,
@@ -1001,26 +1001,26 @@
         0,
         2,
         0,
-        1,
+        0,
         0
       ],
       "HH": [
+        0,
+        0,
         2,
         0,
         0,
-        1,
+        0,
         2,
         0,
         0,
-        1,
+        0,
         2,
         0,
         0,
-        1,
+        0,
         2,
-        0,
-        0,
-        1
+        0
       ]
     },
     "defaultKit": "707",
@@ -1038,13 +1038,12 @@
       "cimbalom",
       "bass"
     ],
-    "swingable": true,
+    "swingable": false,
     "story": "The Hungarian national dance — starts slow and stately (lassú), then explodes into wild accelerando (friss). Built by Romani musicians at Hussar recruiting parties.",
     "relatedIds": [
       "cocek",
       "roman-havasi"
-    ],
-    "swingDefault": 0.52
+    ]
   },
   {
     "id": "bourree",
@@ -1397,11 +1396,11 @@
         0
       ],
       "SN": [
-        0,
+        1,
         0,
         2,
-        0,
         1,
+        0,
         2
       ],
       "HH": [
@@ -1758,7 +1757,7 @@
         0,
         2,
         0,
-        0,
+        1,
         0
       ],
       "SN": [
@@ -1777,9 +1776,9 @@
         2,
         1,
         2,
-        1,
+        0,
         2,
-        1
+        0
       ]
     },
     "defaultKit": "707",
@@ -1909,17 +1908,18 @@
     "origin": "France · Auvergne",
     "tradition": "Central French folk dance",
     "genre": "folk-dance",
-    "timeSig": "6/8",
+    "timeSig": "3/8",
     "grouping": [
-      3,
-      3
+      2,
+      2,
+      2
     ],
-    "stepUnit": 8,
+    "stepUnit": 16,
     "steps": 6,
     "bpm": {
-      "default": 200,
-      "min": 170,
-      "max": 230
+      "default": 360,
+      "min": 300,
+      "max": 420
     },
     "difficulty": "intermediate",
     "tracks": {
@@ -1927,14 +1927,14 @@
         2,
         0,
         0,
-        1,
+        0,
         0,
         0
       ],
       "SN": [
         0,
-        2,
         0,
+        2,
         0,
         2,
         0
@@ -1943,9 +1943,9 @@
         2,
         1,
         2,
-        2,
         1,
-        2
+        2,
+        1
       ]
     },
     "defaultKit": "707",
@@ -2181,14 +2181,14 @@
         0
       ],
       "HH": [
+        0,
+        0,
         2,
-        1,
+        0,
+        0,
+        0,
         2,
-        1,
-        2,
-        1,
-        2,
-        1
+        0
       ]
     },
     "defaultKit": "707",

@@ -45,7 +45,7 @@ export const RHYTHM_LINEAGES: readonly RhythmLineage[] = [
     summary: 'Unequal groupings of 2 and 3 eighths spread across Ottoman court usul, Anatolian folk, Iranian Khorasan, and Balkan circle dances.',
     chain: [
       { id: 'turk-aksagi', note: 'Ottoman 5/8 (2+3)' },
-      { id: 'devr-i-hindi', note: 'Ottoman 7/8 (3+2+2)' },
+      { id: 'devri-hindi', note: 'Ottoman 7/8 (3+2+2)' },
       { id: 'khorasani-7-8', note: 'Iranian Khorasani 7/8 (3+2+2)' },
       { id: 'ruchenitsa', note: 'Bulgarian 7/8 (2+2+3)' },
       { id: 'aksak', note: 'Turkish 9/8 (2+2+2+3)' },

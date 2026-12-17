@@ -238,25 +238,25 @@
       "KK": [
         2,
         0,
-        0,
         2,
+        0,
         0,
         0
       ],
       "SN": [
         0,
         0,
-        2,
         0,
+        2,
         0,
         2
       ],
       "HH": [
         2,
-        1,
+        0,
         2,
         2,
-        1,
+        0,
         2
       ]
     },
@@ -368,22 +368,22 @@
         0,
         2,
         0,
-        0
+        1
       ],
       "SN": [
         0,
-        2,
+        1,
         2,
         0,
         2,
-        2
+        0
       ],
       "HH": [
         2,
+        1,
         2,
         2,
-        2,
-        2,
+        1,
         2
       ]
     },
@@ -422,9 +422,9 @@
     "stepUnit": 8,
     "steps": 6,
     "bpm": {
-      "default": 95,
-      "min": 75,
-      "max": 120
+      "default": 180,
+      "min": 140,
+      "max": 230
     },
     "difficulty": "intermediate",
     "tracks": {
@@ -432,25 +432,25 @@
         2,
         0,
         0,
-        2,
+        0,
         0,
         0
       ],
       "SN": [
         0,
         0,
+        1,
         2,
         0,
-        2,
-        0
+        2
       ],
       "HH": [
         2,
+        0,
         1,
         2,
-        2,
-        1,
-        2
+        0,
+        1
       ]
     },
     "defaultKit": "frameDrum",
@@ -624,7 +624,7 @@
         0,
         2,
         0,
-        2,
+        0,
         0
       ],
       "SN": [
@@ -633,13 +633,13 @@
         2,
         0,
         2,
-        0,
+        1,
         2
       ],
       "HH": [
         2,
         1,
-        2,
+        1,
         2,
         1,
         2,
@@ -695,8 +695,8 @@
         2,
         0,
         0,
-        0,
         2,
+        0,
         0,
         0,
         0,
@@ -712,9 +712,9 @@
       "SN": [
         0,
         0,
+        0,
+        0,
         2,
-        0,
-        0,
         0,
         2,
         0,
@@ -729,19 +729,19 @@
       ],
       "HH": [
         2,
-        1,
+        0,
         2,
         1,
         2,
-        1,
+        0,
         2,
         1,
         2,
-        1,
+        0,
         2,
         1,
         2,
-        1,
+        0,
         2,
         1
       ]
@@ -1015,7 +1015,7 @@
     "story": "The limping 3+2+2 asymmetric groove of northeastern Iran’s Khorasan province, where dayereh frame drums and dotar lutes carry ecstatic village circle dances.",
     "relatedIds": [
       "kurdish-7-8",
-      "devr-i-hindi"
+      "devri-hindi"
     ]
   },
   {

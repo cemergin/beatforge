@@ -88,9 +88,9 @@
     "stepUnit": 8,
     "steps": 12,
     "bpm": {
-      "default": 135,
-      "min": 115,
-      "max": 155
+      "default": 360,
+      "min": 300,
+      "max": 420
     },
     "difficulty": "intermediate",
     "tracks": {
@@ -173,9 +173,9 @@
     "stepUnit": 8,
     "steps": 12,
     "bpm": {
-      "default": 80,
-      "min": 70,
-      "max": 95
+      "default": 200,
+      "min": 170,
+      "max": 240
     },
     "difficulty": "beginner",
     "tracks": {
@@ -258,9 +258,9 @@
     "stepUnit": 8,
     "steps": 12,
     "bpm": {
-      "default": 115,
-      "min": 100,
-      "max": 130
+      "default": 285,
+      "min": 240,
+      "max": 330
     },
     "difficulty": "intermediate",
     "tracks": {
@@ -322,7 +322,7 @@
       "handclaps"
     ],
     "swingable": false,
-    "story": "Chile's national dance (declared 1979). A rooster courts a hen — handkerchiefs wave overhead, feet stamp the sesquiáltera, where 6/8 melody and 3/4 claps occupy the same bar.",
+    "story": "Chile’s national dance (declared 1979). A rooster courts a hen — handkerchiefs wave overhead, feet stamp the sesquiáltera across two 6/8 bars (notated as 12/8), where 6/8 melody and 3/4 claps interlock.",
     "relatedIds": [
       "zamba",
       "chacarera",
@@ -417,9 +417,9 @@
     "stepUnit": 8,
     "steps": 12,
     "bpm": {
-      "default": 165,
-      "min": 130,
-      "max": 205
+      "default": 330,
+      "min": 270,
+      "max": 390
     },
     "difficulty": "intermediate",
     "tracks": {
@@ -525,9 +525,9 @@
     "steps": 12,
     "poly": true,
     "bpm": {
-      "default": 108,
-      "min": 84,
-      "max": 132
+      "default": 240,
+      "min": 195,
+      "max": 285
     },
     "difficulty": "advanced",
     "tracks": {

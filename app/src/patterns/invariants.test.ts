@@ -12,6 +12,7 @@ import { PATTERNS } from './seed';
 import { PatternSchema } from './schema';
 import { trackMeta, type Velocity, type Pattern } from './types';
 import { REGION_BY_ID } from '../modes/Library/regions';
+import { RHYTHM_LINEAGES } from '../modes/Library/lineages';
 import { Clap, CLAP_PRESETS } from '../audio/machines/voice/clap';
 
 type Inv = { id: string; msg: string };
@@ -55,6 +56,40 @@ describe('Pattern library invariants', () => {
         ? null
         : `grouping=[${p.grouping.join(',')}] sums to ${sum} but steps=${p.steps}`;
     });
+    expect(bad).toEqual([]);
+  });
+
+  it('time signature fraction matches steps / stepUnit (and grouping fits timeSig)', () => {
+    const bad = scan((p) => {
+      const m = /^(\d+)\/(\d+)$/.exec(p.timeSig);
+      if (!m) return `invalid timeSig "${p.timeSig}"`;
+      const num = Number(m[1]);
+      const den = Number(m[2]);
+      const groupSum = p.grouping.reduce((a, b) => a + b, 0);
+      if (p.steps * den !== num * p.stepUnit) {
+        return `timeSig=${p.timeSig} does not match steps=${p.steps} / stepUnit=${p.stepUnit}`;
+      }
+      if (groupSum * den !== num * p.stepUnit) {
+        return `grouping=[${p.grouping.join('+')}] does not fit timeSig=${p.timeSig}`;
+      }
+      return null;
+    });
+    expect(bad).toEqual([]);
+  });
+
+  it('every relatedIds entry and RHYTHM_LINEAGES node resolves to an existing pattern', () => {
+    const ids = new Set(PATTERNS.map((p) => p.id));
+    const bad: Inv[] = [];
+    for (const p of PATTERNS) {
+      for (const rid of p.relatedIds ?? []) {
+        if (!ids.has(rid)) bad.push({ id: p.id, msg: `missing relatedId "${rid}"` });
+      }
+    }
+    for (const lin of RHYTHM_LINEAGES) {
+      for (const node of lin.chain) {
+        if (!ids.has(node.id)) bad.push({ id: lin.id, msg: `missing lineage pattern "${node.id}"` });
+      }
+    }
     expect(bad).toEqual([]);
   });
 

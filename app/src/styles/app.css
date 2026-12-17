@@ -5158,6 +5158,38 @@ input[type="range"]:disabled {
   white-space: nowrap;
 }
 
+/* ── Inline editable pattern name in Practice ── */
+.bf-pattern-name-edit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+.bf-pattern-name-input {
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+  padding: 2px 5px;
+  margin: -2px -5px;
+  border: 1px solid transparent;
+  border-radius: var(--r-xs);
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  color: var(--fg);
+  outline: none;
+  transition: border-color var(--t-fast), background var(--t-fast);
+}
+.bf-pattern-name-input:hover {
+  border-color: var(--line);
+  background: var(--bg);
+}
+.bf-pattern-name-input:focus {
+  border-color: var(--accent-btn);
+  background: var(--bg);
+}
+
 /* ── Respect reduced-motion preference ── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
